@@ -101,6 +101,7 @@ function renderItemIcon(item, sizeStyle = '') {
           class="item-icon-img"
           src="${escapeHtml(item.image)}"
           alt=""
+          referrerpolicy="no-referrer"
           loading="lazy"
           decoding="async"
           onerror="this.remove();this.parentElement.textContent='${fallbackChar}';"
