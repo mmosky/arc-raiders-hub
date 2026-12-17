@@ -1,111 +1,96 @@
-// 本地状态与全量数据加载（支持国际服底表 + 国服覆盖层 + 工坊进度实时联动）
-
-import {
-  MAPS as FALLBACK_MAPS,
-  EVENT_SCHEDULES as FALLBACK_EVENTS,
-  WORKSHOPS as FALLBACK_WORKSHOPS,
-  ITEMS as FALLBACK_ITEMS,
-  ARC_ENEMIES as FALLBACK_BOTS,
-} from '../../data/game-data.js';
-
 const STORAGE_KEY = 'arc_raiders_hub_state_v2';
+const DATA_URL = './data/generated-data.json';
+export const dataset = { loaded: false, items: [], workshops: [], maps: [], bots: [], eventSchedules: [] };
 
-// 运行时活跃数据集（默认先用精选兜底，fetch 完成后无缝切换为全量 581+ 条数据）
-export const dataset = {
-  loaded: false,
-  meta: {
-    generatedAt: '内置示例',
-    upstreamRepo: 'local-fallback',
-    stats: {
-      items: FALLBACK_ITEMS.length,
-      workshops: FALLBACK_WORKSHOPS.length,
-      maps: FALLBACK_MAPS.length,
-      bots: FALLBACK_BOTS.length,
-      cnVerifiedItems: FALLBACK_ITEMS.length,
-    },
-  },
-  items: FALLBACK_ITEMS,
-  workshops: FALLBACK_WORKSHOPS,
-  maps: FALLBACK_MAPS,
-  bots: FALLBACK_BOTS,
-  eventSchedules: FALLBACK_EVENTS,
-};
+const itemsById = new Map();
+const sources = new Map();
+export const findItem = id => itemsById.get(id);
+export const sourcesFor = id => sources.get(id) || [];
+
+function indexDataset(data) {
+  if (!data.items?.length || !data.workshops?.length || !data.items[0].recyclesInto) {
+    throw new Error('物资数据不完整');
+  }
+  Object.assign(dataset, data, { loaded: true });
+  itemsById.clear();
+  sources.clear();
+  for (const item of data.items) {
+    itemsById.set(item.id, item);
+    const materials = new Set([...Object.keys(item.recyclesInto), ...Object.keys(item.salvagesInto)]);
+    for (const id of materials) {
+      if (!sources.has(id)) sources.set(id, []);
+      sources.get(id).push({ item, base: item.recyclesInto[id] || 0, field: item.salvagesInto[id] || 0 });
+    }
+  }
+  for (const ws of data.workshops) {
+    const level = state.workshopLevels[ws.id];
+    state.workshopLevels[ws.id] = validLevel(ws, level) ? level : 1;
+  }
+}
 
 export async function loadFullDataset() {
   try {
-    const resp = await fetch('./data/generated-data.json', { cache: 'no-cache' });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-    if (Array.isArray(data.items) && data.items.length > 0) {
-      dataset.loaded = true;
-      dataset.meta = data.meta || dataset.meta;
-      dataset.items = data.items;
-      dataset.workshops = data.workshops || FALLBACK_WORKSHOPS;
-      dataset.maps = data.maps || FALLBACK_MAPS;
-      dataset.bots = data.bots || FALLBACK_BOTS;
-      dataset.eventSchedules = data.eventSchedules || FALLBACK_EVENTS;
-      // 确保所有工坊都有默认等级
-      for (const ws of dataset.workshops) {
-        if (!state.workshopLevels[ws.id]) {
-          state.workshopLevels[ws.id] = 1;
-        }
-      }
-      return true;
+    const response = await fetch(DATA_URL, { cache: 'no-cache' });
+    if (!response.ok) throw new Error('加载失败');
+    const data = await response.json();
+    indexDataset(data);
+    // 只保存校验过的数据，网络中断时继续使用上次加载的版本。
+    if (globalThis.caches) {
+      caches.open('arcrun-data').then(cache => cache.put(DATA_URL, Response.json(data))).catch(() => {});
     }
-  } catch (err) {
-    console.warn('未能加载全量数据 generated-data.json，已使用内置兜底数据:', err);
+    return true;
+  } catch {
+    try {
+      const cached = await caches.match(DATA_URL, { cacheName: 'arcrun-data' });
+      indexDataset(await cached.json());
+      dataset.offline = true;
+      return true;
+    } catch {
+      return false;
+    }
   }
-  return false;
 }
 
-const DEFAULT_STATE = {
-  theme: 'auto',       // 'auto'（跟随系统） | 'light' | 'dark'
-  perfMode: 'high',    // 'high'（质感特效） | 'low'（省电流畅）
-  activeTab: 'home',
-  workshopLevels: {
-    weapon_bench: 1,
-    equipment_bench: 1,
-    med_station: 1,
-    refiner: 1,
-    scrappy: 1,
-    explosives_bench: 1,
-    utility_bench: 1,
-  },
-  counts: {
-    rusted_gear: 1,
-    toaster: 2,
-    lemon: 0,
-    dog_collar: 0,
-    bastion_cell: 2,
-    wasp_driver: 5,
-  },
-  alertEvents: [],
-};
+const oldExamples = { rusted_gear: 1, toaster: 2, lemon: 0, dog_collar: 0, bastion_cell: 2, wasp_driver: 5 };
 
 function loadState() {
+  let saved;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    return {
-      ...structuredClone(DEFAULT_STATE),
-      ...parsed,
-      workshopLevels: { ...DEFAULT_STATE.workshopLevels, ...(parsed.workshopLevels || {}) },
-      counts: { ...DEFAULT_STATE.counts, ...(parsed.counts || {}) },
-      alertEvents: Array.isArray(parsed.alertEvents) ? parsed.alertEvents : [],
-    };
-  } catch {
-    return structuredClone(DEFAULT_STATE);
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch { /* 浏览器可能禁用了存储 */ }
+  const counts = {};
+  for (const [id, qty] of Object.entries(saved?.counts || {})) {
+    if (Number.isSafeInteger(qty) && qty >= 0) counts[id] = qty;
   }
+  return {
+    theme: ['light', 'dark'].includes(saved?.theme) ? saved.theme : 'auto',
+    perfMode: saved?.perfMode === 'low' ? 'low' : 'high',
+    activeTab: ['loot', 'maps', 'workshop', 'arc'].includes(saved?.activeTab) ? saved.activeTab : 'home',
+    workshopLevels: { ...saved?.workshopLevels },
+    counts,
+    reviewExamples: saved?.reviewExamples ?? Object.entries(oldExamples).every(([id, qty]) => counts[id] === qty),
+    pinned: saved?.pinned || '',
+    alertEvents: Array.isArray(saved?.alertEvents) ? saved.alertEvents : [],
+  };
 }
 
 export const state = loadState();
+
+export function resolveExamples(remove) {
+  if (remove) {
+    for (const [id, qty] of Object.entries(oldExamples)) {
+      if (state.counts[id] === qty) delete state.counts[id];
+    }
+  }
+  state.reviewExamples = false;
+  saveState();
+}
 
 export function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // ignore
+    document.getElementById('save-warning')?.removeAttribute('hidden');
   }
 }
 
@@ -174,20 +159,6 @@ export function togglePerfMode() {
   return state.perfMode;
 }
 
-export function setWorkshopLevel(workshopId, level) {
-  const ws = dataset.workshops.find((w) => w.id === workshopId);
-  if (!ws) return;
-  const clamped = Math.max(1, Math.min(ws.maxLevel, level));
-  state.workshopLevels[workshopId] = clamped;
-  saveState();
-}
-
-export function adjustItemCount(itemId, delta, maxQty = 99) {
-  const cur = state.counts[itemId] || 0;
-  state.counts[itemId] = Math.max(0, Math.min(maxQty, cur + delta));
-  saveState();
-}
-
 export function toggleEventAlert(eventId) {
   const idx = state.alertEvents.indexOf(eventId);
   if (idx >= 0) {
@@ -200,87 +171,80 @@ export function toggleEventAlert(eventId) {
   return true;
 }
 
-/**
- * 核心联动逻辑：
- * 检查物品关联的全部工坊升级需求与任务需求，根据当前工坊等级动态决定留/卖/拆
- */
-export function getEffectiveDecision(item) {
-  const reqs = Array.isArray(item.allWorkshopReqs) && item.allWorkshopReqs.length
-    ? item.allWorkshopReqs
-    : item.workshopReq
-      ? [item.workshopReq]
-      : [];
-
-  if (reqs.length > 0) {
-    const pending = reqs.filter((r) => (state.workshopLevels[r.workshopId] || 1) < r.targetLevel);
-    if (pending.length > 0) {
-      const first = pending[0];
-      return {
-        action: 'keep',
-        satisfied: false,
-        reason: `${first.workshopName} Lv.${first.targetLevel} 需 ×${first.qty}`,
-      };
-    }
-    return {
-      action: item.fallbackAction || 'sell',
-      satisfied: true,
-      reason: `工坊需求已达成 · 自动降级`,
-    };
-  }
-
-  if (Array.isArray(item.questReqs) && item.questReqs.length > 0) {
-    return {
-      action: 'keep',
-      satisfied: false,
-      reason: `任务「${item.questReqs[0].questName}」需 ×${item.questReqs[0].qty}`,
-    };
-  }
-
-  if (item.baseAction === 'keep') {
-    return {
-      action: 'keep',
-      satisfied: false,
-      reason: item.category === '蓝图' || item.category === '钥匙 / 门禁' ? `${item.category} · 建议保留` : '高阶核心材料',
-    };
-  }
-
-  return {
-    action: item.baseAction || 'sell',
-    satisfied: false,
-    reason: null,
-  };
+function validLevel(ws, level) {
+  return Number.isInteger(level) && level >= (ws.levels[1] ? 0 : 1) && level <= ws.maxLevel;
 }
 
-/**
- * 汇总首页「我的斯佩兰扎缺口」优先展示条目
- */
-export function getActiveShortages(limit = 3) {
-  const shortages = [];
-  const itemMap = new Map(dataset.items.map((i) => [i.id, i]));
-  for (const ws of dataset.workshops) {
-    const curLv = state.workshopLevels[ws.id] || 1;
-    const nextLv = curLv + 1;
-    const plan = ws.levels[String(nextLv)] || ws.levels[nextLv];
-    if (!plan) continue;
-    for (const req of plan.reqs) {
-      if (!req.itemId) continue;
-      const item = itemMap.get(req.itemId);
-      // 优先展示稀有/特色非基础材料，避免首页全是金属零件/塑料零件
-      if (item && item.rawType === 'Basic Material') continue;
-      const owned = state.counts[req.itemId] || 0;
-      shortages.push({
-        workshopId: ws.id,
-        workshopName: ws.nameZh,
-        levelLabel: `Lv.${curLv}→${nextLv}`,
-        itemId: req.itemId,
-        itemName: item ? item.nameZh : req.name,
-        rarity: item ? item.rarity : 'rare',
-        owned,
-        qty: req.qty,
-        done: owned >= req.qty,
-      });
-      break; // 每个工坊先推 1 个核心稀缺缺口，保持首页清爽
+// 手动校对当前等级时，材料还在不在仓库由玩家自己决定。
+export function setWorkshopLevel(id, level) {
+  const ws = dataset.workshops.find(w => w.id === id);
+  if (!ws || !validLevel(ws, level)) return;
+  state.workshopLevels[id] = level;
+  if (level === ws.maxLevel && state.pinned === id) state.pinned = '';
+  saveState();
+}
+
+export function setItemCount(id, qty) {
+  if (!findItem(id) || !Number.isSafeInteger(qty) || qty < 0) return;
+  state.counts[id] = qty;
+  saveState();
+}
+
+export function finishUpgrade(id) {
+  const level = state.workshopLevels[id] + 1;
+  const ws = dataset.workshops.find(w => w.id === id);
+  const reqs = ws?.levels[level]?.reqs;
+  if (!reqs?.length || reqs.some(r => (state.counts[r.itemId] || 0) < r.qty)) return false;
+  for (const r of reqs) state.counts[r.itemId] -= r.qty;
+  setWorkshopLevel(id, level);
+  return true;
+}
+
+export function getPlan() {
+  const materials = new Map();
+  const benches = dataset.workshops.map(ws => {
+    const level = state.workshopLevels[ws.id];
+    return { ws, level, reqs: ws.levels[level + 1]?.reqs || [] };
+  });
+  for (const { ws, level, reqs } of benches) {
+    for (const r of reqs) {
+      const id = r.itemId;
+      if (!materials.has(id)) {
+        materials.set(id, { item: findItem(id), qty: 0, owned: state.counts[id] || 0, uses: [] });
+      }
+      const row = materials.get(id);
+      row.qty += r.qty;
+      row.uses.push({ ws, target: level + 1, qty: r.qty });
     }
   }
-  return shortages.slice(0, limit);
+  const list = [...materials.values()].map(row => ({
+    ...row,
+    missing: Math.max(0, row.qty - row.owned),
+    pinned: row.uses.some(u => u.ws.id === state.pinned),
+  })).sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  return { benches, materials, list, missing: list.filter(row => row.missing > 0) };
+}
+
+export function getEffectiveDecision(item) {
+  const pending = item.allWorkshopReqs.filter(r => state.workshopLevels[r.workshopId] < r.targetLevel);
+  const needed = pending.reduce((sum, r) => sum + r.qty, 0);
+  const quest = item.questReqs[0];
+  const owned = state.counts[item.id] || 0;
+  let reason;
+  if (needed) {
+    const who = pending.length > 1 ? '工坊共' : pending[0].workshopName;
+    reason = `${who}需 ${needed} 件${quest ? '，任务也要用' : ''}`;
+  } else if (quest) {
+    reason = `任务「${quest.questName}」要用 ${quest.qty} 件`;
+  } else if (item.questItem) {
+    reason = '任务物品，交完任务再处理';
+  } else if (item.rawType === 'Blueprint') {
+    reason = '先确认有没有学过这张蓝图';
+  } else if (item.rawType === 'Key') {
+    reason = '留着开门或开箱';
+  } else if (item.baseAction === 'keep' && !item.allWorkshopReqs.length) {
+    reason = item.id === 'assorted_seeds' ? '找塞莱斯特换物资' : item.tip || '制作材料';
+  }
+  const action = reason ? 'keep' : item.fallbackAction;
+  return { action, reason, needed, owned, pending, missing: Math.max(0, needed - owned) };
 }

@@ -16,6 +16,7 @@ const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const reserved = new Set(['constructor', '__proto__', 'prototype']);
 const image = /^https:\/\/cdn\.arctracker\.io\/(?:[a-zA-Z0-9_-]+\/)+[a-zA-Z0-9_-]+\.(?:png|webp|jpe?g|avif)$/;
 const count = n => Number.isSafeInteger(n) && n >= 0;
+const positive = n => count(n) && n > 0;
 const action = a => ['sell', 'keep', 'salvage'].includes(a);
 
 function checkValues(value) {
@@ -60,22 +61,42 @@ export function validate(data, previous) {
       && count(item.valuePerKg) && count(item.recycleValue), 'item values');
     check(['common', 'uncommon', 'rare', 'epic', 'legendary'].includes(item.rarity)
       && action(item.baseAction) && action(item.fallbackAction), 'item category');
+    check(item.stackSize === null || positive(item.stackSize), 'stack size');
+    check(positive(item.craftQuantity) && (item.craftLevel === null || count(item.craftLevel)), 'craft values');
+    check(Array.isArray(item.craftBenches) && item.craftBenches.every(id =>
+      ids.workshops.has(id) || ['in_raid', 'workbench'].includes(id)), 'craft bench');
+    check(Array.isArray(item.areas) && item.areas.every(area => typeof area === 'string'), 'loot areas');
+    check(typeof item.nameEn === 'string' && typeof item.category === 'string' && typeof item.tip === 'string', 'search fields');
+    for (const field of ['recyclesInto', 'salvagesInto', 'recipe']) {
+      const parts = item[field];
+      check(parts && typeof parts === 'object' && !Array.isArray(parts), field);
+      for (const [id, qty] of Object.entries(parts)) {
+        check(ids.items.has(id) && positive(qty), field + ' material');
+      }
+    }
+    check(Array.isArray(item.questReqs) && item.questReqs.every(q =>
+      typeof q.questName === 'string' && positive(q.qty)), 'quest requirements');
     for (const r of item.allWorkshopReqs) {
-      check(ids.workshops.has(r.workshopId) && count(r.qty) && count(r.targetLevel), 'item workshop');
+      check(ids.workshops.has(r.workshopId) && positive(r.qty) && positive(r.targetLevel)
+        && typeof r.workshopName === 'string', 'item workshop');
     }
   }
   for (const w of data.workshops) {
     check(count(w.maxLevel) && w.maxLevel > 0 && Object.keys(w.levels).length, 'workshop');
     for (const [level, plan] of Object.entries(w.levels)) {
       check(/^[1-9]\d*$/.test(level) && Number(level) <= w.maxLevel && Array.isArray(plan.reqs), 'level');
-      for (const r of plan.reqs) check(ids.items.has(r.itemId) && count(r.qty) && r.qty > 0, 'material');
+      check(plan.reqs.length && new Set(plan.reqs.map(r => r.itemId)).size === plan.reqs.length, 'duplicate material');
+      for (const r of plan.reqs) check(ids.items.has(r.itemId) && positive(r.qty), 'material');
     }
   }
   for (const m of data.maps) {
     check(count(m.unlockRuns) && /^#[\da-f]{6}$/i.test(m.accent), 'map');
+    check(Array.isArray(m.finds) && m.finds.every(f => typeof f.spot === 'string'
+      && Array.isArray(f.items) && f.items.every(id => ids.items.has(id))), 'map items');
   }
   for (const b of data.bots) {
     check(count(b.destroyXp) && ['normal', 'high', 'boss'].includes(b.threatLevel), 'bot');
+    check(Array.isArray(b.dropIds) && b.dropIds.every(id => ids.items.has(id)), 'bot drops');
   }
   for (const e of data.eventSchedules) {
     check(ids.maps.has(e.mapId) && count(e.cycleMinutes) && e.cycleMinutes > 0

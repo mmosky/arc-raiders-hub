@@ -41,11 +41,28 @@ TYPE_ZH_MAP = {
     "Key": "钥匙 / 门禁",
     "Blueprint": "蓝图",
     "Weapon": "武器",
+    "Assault Rifle": "突击步枪",
+    "Battle Rifle": "战斗步枪",
+    "Sniper Rifle": "狙击步枪",
+    "Pistol": "手枪",
+    "Shotgun": "霰弹枪",
+    "SMG": "冲锋枪",
+    "LMG": "轻机枪",
+    "Special": "特殊武器",
+    "Hand Cannon": "手炮",
     "Modification": "武器配件",
     "Ammunition": "弹药",
     "Augment": "战术增幅",
     "Shield": "护盾",
     "Misc": "其他物资",
+}
+
+AREA_NAMES = {
+    "ARC": "ARC 掉落", "Exodus": "Exodus 设施", "Residential": "住宅区",
+    "Nature": "野外采集", "Security": "安保区", "Industrial": "工业区",
+    "Mechanical": "机械区", "Medical": "医疗区", "Electrical": "电气区",
+    "Technological": "科技区", "Commercial": "商业区", "Old World": "旧世界遗迹",
+    "Raider": "掠夺者",
 }
 
 
@@ -131,6 +148,14 @@ def main():
                     raise ValueError("Missing or duplicate item ID")
                 raw_items[obj["id"]] = obj
 
+        if not raw_items:
+            raise ValueError("物资数据为空")
+
+        def item_name(item_id):
+            return item_overrides.get(item_id, {}).get("nameZh") or pick_zh(
+                raw_items.get(item_id, {}).get("name"), item_id
+            )
+
         # 解析工坊 hideout/*.json
         workshops = []
         item_workshop_reqs = {}
@@ -155,18 +180,16 @@ def main():
                         qty = int(r.get("quantity") or 1)
                         if not rid:
                             continue
-                        r_item = raw_items.get(rid)
-                        r_name = pick_zh(r_item.get("name"), rid) if r_item else rid
+                        r_name = item_name(rid)
                         parsed_reqs.append({"itemId": rid, "name": r_name, "qty": qty})
-                        if lv_num >= 2 or ws_id == "scrappy":
-                            item_workshop_reqs.setdefault(rid, []).append(
-                                {
-                                    "workshopId": ws_id,
-                                    "workshopName": ws_name_zh,
-                                    "targetLevel": lv_num,
-                                    "qty": qty,
-                                }
-                            )
+                        item_workshop_reqs.setdefault(rid, []).append(
+                            {
+                                "workshopId": ws_id,
+                                "workshopName": ws_name_zh,
+                                "targetLevel": lv_num,
+                                "qty": qty,
+                            }
+                        )
                     if parsed_reqs:
                         levels_dict[str(lv_num)] = {
                             "title": f"Lv.{lv_num - 1} → Lv.{lv_num}" if lv_num > 1 else "Lv.1 建造",
@@ -209,7 +232,7 @@ def main():
             if ov.get("cnAvailable") is False:
                 continue
 
-            name_zh = ov.get("nameZh") or pick_zh(obj.get("name"), iid)
+            name_zh = item_name(iid)
             name_en = pick_en(obj.get("name"), iid)
             desc_zh = pick_zh(obj.get("description"), "")
             raw_rarity = str(obj.get("rarity") or "Common").lower()
@@ -225,15 +248,13 @@ def main():
             recycle_parts = []
             recycle_value = 0
             for mat_id, qty in recycles.items():
-                mat_obj = raw_items.get(mat_id)
-                mat_name = pick_zh(mat_obj.get("name"), mat_id) if mat_obj else mat_id
+                mat_name = item_name(mat_id)
                 recycle_parts.append(f"{qty}× {mat_name}")
                 recycle_value += item_values.get(mat_id, 0) * int(qty)
 
             salvage_parts = []
             for mat_id, qty in salvages.items():
-                mat_obj = raw_items.get(mat_id)
-                mat_name = pick_zh(mat_obj.get("name"), mat_id) if mat_obj else mat_id
+                mat_name = item_name(mat_id)
                 salvage_parts.append(f"{qty}× {mat_name}")
 
             recycle_output = " + ".join(recycle_parts) if recycle_parts else "不可拆解"
@@ -242,14 +263,12 @@ def main():
             ws_reqs = item_workshop_reqs.get(iid, [])
             q_reqs = item_quest_reqs.get(iid, [])
 
-            if recycles and recycle_value > price * 1.05 and price > 0:
-                fallback_action = "salvage"
-            elif recycles and price == 0:
+            if recycles and recycle_value > price:
                 fallback_action = "salvage"
             else:
                 fallback_action = "sell"
 
-            if ws_reqs or q_reqs or raw_type == "Blueprint" or raw_type == "Key":
+            if ws_reqs or q_reqs or obj.get("questItem") or raw_type in ("Blueprint", "Key"):
                 base_action = "keep"
             else:
                 base_action = fallback_action
@@ -259,25 +278,11 @@ def main():
             if ov.get("fallbackAction"):
                 fallback_action = ov["fallbackAction"]
 
-            if ov.get("tip"):
-                tip = ov["tip"]
-            else:
-                tips = []
-                if ws_reqs:
-                    req_summary = "、".join(f"{r['workshopName']} Lv.{r['targetLevel']}(×{r['qty']})" for r in ws_reqs[:2])
-                    tips.append(f"工坊升级刚需：{req_summary}。")
-                if q_reqs:
-                    tips.append(f"任务需求：{q_reqs[0]['questName']}(×{q_reqs[0]['qty']})。")
-                if recycles and price > 0:
-                    if recycle_value > price:
-                        tips.append(f"回斯佩兰扎基地拆解总估值约 {recycle_value:,} 币，高于直接售卖（{price:,} 币）。")
-                    else:
-                        tips.append(f"直接售卖（{price:,} 币）收益高于基地拆解估值（约 {recycle_value:,} 币）。")
-                if desc_zh and not tips:
-                    tips.append(desc_zh)
-                tip = " ".join(tips) or "常规地表搜刮物资。"
-
             primary_ws_req = sorted(ws_reqs, key=lambda x: x["targetLevel"])[0] if ws_reqs else None
+            areas = [AREA_NAMES.get(v, v) for v in (obj.get("foundIn") or "").split(", ") if v]
+            benches = obj.get("craftBench") or []
+            if isinstance(benches, str):
+                benches = [benches]
 
             processed_items.append(
                 {
@@ -295,12 +300,21 @@ def main():
                     "recycleOutput": recycle_output,
                     "recycleValue": recycle_value,
                     "salvageOutput": salvage_output,
+                    "recyclesInto": recycles,
+                    "salvagesInto": salvages,
+                    "stackSize": obj.get("stackSize"),
+                    "areas": areas,
+                    "recipe": obj.get("recipe") or {},
+                    "craftBenches": benches,
+                    "craftLevel": obj.get("stationLevelRequired"),
+                    "craftQuantity": obj.get("craftQuantity") or 1,
                     "workshopReq": primary_ws_req,
                     "allWorkshopReqs": ws_reqs,
-                    "questReqs": q_reqs[:3],
+                    "questReqs": q_reqs,
+                    "questItem": bool(obj.get("questItem")),
                     "image": obj.get("imageFilename") or "",
                     "descZh": desc_zh,
-                    "tip": tip,
+                    "tip": ov.get("tip", ""),
                     "featured": bool(ov.get("featured", False)),
                     "cnVerified": bool(ov.get("cnVerified", False)),
                 }
@@ -329,8 +343,9 @@ def main():
                     "duration": mov.get("duration", "30 分钟"),
                     "difficulty": mov.get("difficulty", "标准"),
                     "accent": mov.get("accent", "#4CC3D9"),
-                    "summary": mov.get("summary", "地表探索区域，搜集物资并安全撤离。"),
-                    "keySpots": mov.get("keySpots", ["高价值物资区", "常规撤离点"]),
+                    "summary": mov.get("summary", ""),
+                    "keySpots": mov.get("keySpots", []),
+                    "finds": mov.get("finds", []),
                     "image": m.get("image") or "",
                     "cnVerified": bool(mov.get("cnVerified", False)),
                 }
@@ -346,11 +361,6 @@ def main():
             threat_level = "boss" if threat_en in ("extreme", "boss") or bid == "arc_queen" else (
                 "high" if threat_en in ("critical", "high") else "normal"
             )
-            drops_zh = []
-            for did in b.get("drops") or []:
-                d_obj = raw_items.get(did)
-                drops_zh.append(pick_zh(d_obj.get("name"), did) if d_obj else did)
-
             bots.append(
                 {
                     "id": bid,
@@ -358,8 +368,9 @@ def main():
                     "nameEn": b.get("name", bid),
                     "threat": bov.get("threatZh") or b.get("threat", "常规"),
                     "threatLevel": threat_level,
-                    "weakpoint": b.get("weakness") or "亮黄色外露部件 / 推进器关节",
-                    "drops": drops_zh[:5],
+                    "weakpoint": bov.get("weakpointZh") or b.get("weakness") or "",
+                    "drops": [item_name(did) for did in b.get("drops", [])],
+                    "dropIds": b.get("drops", []),
                     "tactic": bov.get("tacticZh") or b.get("description") or "优先瞄准亮黄色弱点部位输出。",
                     "image": b.get("image") or "",
                     "destroyXp": b.get("destroyXp") or 0,
