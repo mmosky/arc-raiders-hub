@@ -1,4 +1,5 @@
 import { mkdirSync, lstatSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readData, validate } from './validate-data.mjs';
@@ -27,6 +28,32 @@ const scripts = [...html.matchAll(startup)];
 if (scripts.length !== 1) throw new Error('Expected one theme initializer');
 outputs.set('assets/js/theme-init.js', scripts[0][1].trim() + '\n');
 outputs.set('index.html', html.replace(startup, '<script src="./assets/js/theme-init.js"></script>'));
+
+// Version dependencies from the leaves up so each data change also
+// invalidates the browser and CDN cache keys of the importing modules.
+function versionReferences(name, references) {
+  let body = outputs.get(name).toString();
+  for (const [reference, target] of Object.entries(references)) {
+    if (!body.includes(reference)) throw new Error('Missing reference in ' + name);
+    const digest = createHash('sha256').update(outputs.get(target)).digest('hex').slice(0, 16);
+    body = body.replaceAll(reference, reference + '?v=' + digest);
+  }
+  outputs.set(name, body);
+}
+versionReferences('assets/js/store.js', {
+  './data/generated-data.json': 'data/generated-data.json',
+});
+versionReferences('assets/js/app.js', {
+  './store.js': 'assets/js/store.js',
+  '../../data/game-data.js': 'data/game-data.js',
+});
+versionReferences('index.html', {
+  './assets/js/app.js': 'assets/js/app.js',
+  './assets/js/theme-init.js': 'assets/js/theme-init.js',
+  './assets/css/liquid-glass.css': 'assets/css/liquid-glass.css',
+  './assets/css/app.css': 'assets/css/app.css',
+});
+
 for (const [name, body] of outputs) {
   if (/\.(html|js)$/.test(name) && /\son[a-z]+\s*=\s*["']/.test(body.toString())) {
     throw new Error('Use addEventListener instead of inline handlers in ' + name);

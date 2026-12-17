@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'arc_raiders_hub_state_v2';
 const DATA_URL = './data/generated-data.json';
+const CACHE_KEY = DATA_URL.split('?')[0];
 export const dataset = { loaded: false, items: [], workshops: [], maps: [], bots: [], eventSchedules: [] };
 
 const itemsById = new Map();
@@ -36,12 +37,12 @@ export async function loadFullDataset() {
     indexDataset(data);
     // 只保存校验过的数据，网络中断时继续使用上次加载的版本。
     if (globalThis.caches) {
-      caches.open('arcrun-data').then(cache => cache.put(DATA_URL, Response.json(data))).catch(() => {});
+      caches.open('arcrun-data').then(cache => cache.put(CACHE_KEY, Response.json(data))).catch(() => {});
     }
     return true;
   } catch {
     try {
-      const cached = await caches.match(DATA_URL, { cacheName: 'arcrun-data' });
+      const cached = await caches.match(CACHE_KEY, { cacheName: 'arcrun-data' });
       indexDataset(await cached.json());
       dataset.offline = true;
       return true;
