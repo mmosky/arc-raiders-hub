@@ -6,6 +6,10 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.envrc
+.netrc
+.npmrc
+.pypirc
 .local/
 *.local
 *.local.*
@@ -14,4 +18,8 @@ __pycache__/
 *.key
 *.p12
 *.pfx
+*.p8
+id_rsa
+id_ecdsa
+id_ed25519
 *.bundle
