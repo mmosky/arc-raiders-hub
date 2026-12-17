@@ -2,36 +2,81 @@ name: Sync ARC Raiders Upstream Data
 
 on:
   workflow_dispatch:
+    inputs:
+      refresh_timestamp:
+        description: "Refresh the sync time even if data is unchanged"
+        type: boolean
+        default: false
   schedule:
-    # 每天 UTC 04:00（北京时间 12:00）自动同步国际服底表并合并国服覆盖层
     - cron: '0 4 * * *'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: game-data-sync
+  cancel-in-progress: false
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-
-      - name: Run sync_game_data.py
-        run: python3 scripts/sync_game_data.py
-
-      - name: Commit updated generated-data.json if changed
+      - name: Generate and validate data
         run: |
-          if [ -n "$(git status --porcelain data/generated-data.json)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add data/generated-data.json
-            git commit -m "chore(data): 自动同步最新全量游戏数据与国服覆盖层"
-            git push
-          else
-            echo "No data changes detected."
+          cp data/generated-data.json "$RUNNER_TEMP/baseline.json"
+          python3 scripts/sync_game_data.py
+          node scripts/validate-data.mjs data/generated-data.json "$RUNNER_TEMP/baseline.json"
+          node --test tests/validate-data.test.mjs
+          node scripts/build-site.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game-data
+          path: data/generated-data.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: game-data
+          path: ${{ runner.temp }}/candidate
+      - name: Recheck the candidate against the original commit
+        id: review
+        env:
+          REFRESH: ${{ inputs.refresh_timestamp }}
+        run: |
+          candidate="$RUNNER_TEMP/candidate/generated-data.json"
+          result=$(node scripts/validate-data.mjs "$candidate" data/generated-data.json)
+          if [ "$result" = unchanged ] && [ "$REFRESH" != true ]; then
+            echo "No data changes"
+            exit 0
           fi
+          test "$result" = validated || test "$result" = unchanged
+          cp "$candidate" data/generated-data.json
+          if git diff --quiet -- data/generated-data.json; then exit 0; fi
+          git add -- data/generated-data.json
+          test "$(git diff --cached --name-only)" = data/generated-data.json
+          git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -m "chore(data): refresh game data"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Fast-forward main only
+        if: steps.review.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main

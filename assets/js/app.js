@@ -92,9 +92,16 @@ function filterItems(query, actionFilter = 'all', rarityFilter = 'all', sortMode
   return list;
 }
 
+document.addEventListener('error', (event) => {
+  const icon = event.target;
+  if (icon instanceof HTMLImageElement && icon.classList.contains('item-icon-img')) {
+    icon.replaceWith(document.createTextNode(icon.dataset.fallback || '?'));
+  }
+}, true);
+
 function renderItemIcon(item, sizeStyle = '') {
   const fallbackChar = escapeHtml((item.nameZh || '?').slice(0, 1));
-  if (item.image) {
+  if (typeof item.image === 'string' && /^https:\/\/cdn\.arctracker\.io\//.test(item.image)) {
     return `
       <div class="item-icon-slot" style="${sizeStyle}" aria-hidden="true">
         <img
@@ -104,7 +111,7 @@ function renderItemIcon(item, sizeStyle = '') {
           referrerpolicy="no-referrer"
           loading="lazy"
           decoding="async"
-          onerror="this.remove();this.parentElement.textContent='${fallbackChar}';"
+          data-fallback="${fallbackChar}"
         />
       </div>
     `;

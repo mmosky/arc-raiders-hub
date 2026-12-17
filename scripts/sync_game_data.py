@@ -97,10 +97,17 @@ def sparse_clone_upstream(repo_url: str, target_dir: Path):
         ],
         check=True,
     )
+    # Validate the checkout before reading any third-party JSON.
+    for name in ("items", "hideout", "quests", "bots.json", "maps.json"):
+        path = target_dir / name
+        if path.is_symlink() or not path.exists():
+            raise ValueError("Missing or unsafe upstream path")
     print("      稀疏克隆完成！")
 
 
 def load_json_file(path: Path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+        raise ValueError("Unexpected upstream file type or size")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -119,12 +126,10 @@ def main():
         items_dir = tmp_dir / "items"
         if items_dir.exists():
             for p in sorted(items_dir.glob("*.json")):
-                try:
-                    obj = load_json_file(p)
-                    if obj.get("id"):
-                        raw_items[obj["id"]] = obj
-                except Exception as e:
-                    print(f"      跳过异常物品文件 {p.name}: {e}")
+                obj = load_json_file(p)
+                if not obj.get("id") or obj["id"] in raw_items:
+                    raise ValueError("Missing or duplicate item ID")
+                raw_items[obj["id"]] = obj
 
         # 解析工坊 hideout/*.json
         workshops = []
@@ -184,16 +189,13 @@ def main():
         quests_dir = tmp_dir / "quests"
         if quests_dir.exists():
             for p in sorted(quests_dir.glob("*.json")):
-                try:
-                    q = load_json_file(p)
-                    q_name = pick_zh(q.get("name"), q.get("id", ""))
-                    for r in q.get("requiredItemIds") or []:
-                        rid = r.get("itemId") if isinstance(r, dict) else r
-                        qty = int(r.get("quantity", 1)) if isinstance(r, dict) else 1
-                        if rid:
-                            item_quest_reqs.setdefault(rid, []).append({"questName": q_name, "qty": qty})
-                except Exception:
-                    pass
+                q = load_json_file(p)
+                q_name = pick_zh(q.get("name"), q.get("id", ""))
+                for r in q.get("requiredItemIds") or []:
+                    rid = r.get("itemId") if isinstance(r, dict) else r
+                    qty = int(r.get("quantity", 1)) if isinstance(r, dict) else 1
+                    if rid:
+                        item_quest_reqs.setdefault(rid, []).append({"questName": q_name, "qty": qty})
 
         print(f"      已解析: {len(raw_items)} 个物品, {len(workshops)} 个工坊, {len(item_quest_reqs)} 项任务物品关联")
 
