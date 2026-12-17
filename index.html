@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link id="game-data" rel="preload" as="fetch" href="./data/generated-data.json" crossorigin fetchpriority="high" />
+    <script type="module" src="./assets/js/app.js" fetchpriority="high"></script>
+    <link rel="preconnect" href="https://cdn.arctracker.io" />
     <meta name="description" content="查《弧光猎人》物资用途、拆解产物和获取地点。按工作台等级和库存列出缺少的材料，对比局内和回基地能拆出多少种子。" />
     <meta name="keywords" content="弧光猎人,ARC Raiders,弧光猎人工具站,弧光猎人攻略,物资留卖拆,斯佩兰扎工坊,地图事件倒计时,ARCRUN" />
     <meta name="theme-color" id="meta-theme-color" content="#090b0e" />
@@ -17,8 +20,6 @@
     <meta name="twitter:title" content="弧光猎人工具站 · ARCRUN.NET" />
     <meta name="twitter:description" content="《弧光猎人》(ARC Raiders) 物资用途、工作台升级材料、地图和 ARC 弱点速查。" />
     <title>弧光猎人工具站 · ARCRUN.NET</title>
-    <link rel="stylesheet" href="./assets/css/liquid-glass.css" />
-    <link rel="stylesheet" href="./assets/css/app.css" />
     <script>
       (function () {
         try {
@@ -35,6 +36,8 @@
         } catch (e) {}
       })();
     </script>
+    <link rel="stylesheet" href="./assets/css/liquid-glass.css" />
+    <link rel="stylesheet" href="./assets/css/app.css" />
   </head>
   <body>
     <!-- 底层环境光斑画布（支撑 Apple Liquid Glass 折射层次） -->
@@ -79,7 +82,7 @@
       </header>
 
       <!-- 手机移动端：吸顶极速查物胶囊顶栏 -->
-      <header class="mobile-header" aria-label="移动端快捷栏">
+      <header class="mobile-header has-search" aria-label="移动端快捷栏">
         <div class="mobile-brand">
           <img src="./assets/favicon.svg" width="27" height="27" alt="">
           <span class="brand-title">弧光猎人</span><span class="brand-sub">ARCRUN.NET</span>
@@ -100,7 +103,24 @@
 
       <!-- 主内容渲染区 -->
       <p hidden id="save-warning" role="alert">浏览器未能保存进度，刷新后可能丢失。</p>
-      <main id="app-view" role="main"><p role="status">正在加载物资…</p></main>
+      <main>
+        <section id="home-hero" class="bento-card glass-l1 hero-search-card" aria-label="物资速查">
+          <div class="card-head">
+            <h1 class="view-title">物资速查</h1>
+            <span id="home-count" class="card-subtitle" role="status">正在加载物资…</span>
+          </div>
+          <div class="search-input-shell">
+            <span data-icon="search"></span>
+            <input id="home-search-input" aria-label="搜索物资" class="search-input" type="search"
+              placeholder="搜物资，如种子、齿轮、gear" autocomplete="off">
+            <button type="button" class="link-btn" id="clear-home-search" hidden>清空</button>
+            <span class="kbd-hint" id="home-search-kbd">/</span>
+          </div>
+          <div class="quick-links" id="home-links"></div>
+          <div class="instant-results" id="home-instant-results"></div>
+        </section>
+        <div id="app-view"></div>
+      </main>
     </div>
 
     <!-- 手机移动端：底部悬浮液态玻璃 5-Tab Floating Dock -->
@@ -146,7 +166,5 @@
 
     <!-- 悬浮玻璃 Toast -->
     <div id="toast" class="toast glass-l3 specular-border" role="status" aria-live="polite"></div>
-
-    <script type="module" src="./assets/js/app.js"></script>
   </body>
 </html>

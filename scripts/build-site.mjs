@@ -22,37 +22,51 @@ for (const name of files) {
 }
 
 // Preserve the early theme initialization without allowing inline JavaScript.
-const html = outputs.get('index.html').toString();
+let html = outputs.get('index.html').toString();
 const startup = /<script>([\s\S]*?)<\/script>/g;
 const scripts = [...html.matchAll(startup)];
 if (scripts.length !== 1) throw new Error('Expected one theme initializer');
 outputs.set('assets/js/theme-init.js', scripts[0][1].trim() + '\n');
-outputs.set('index.html', html.replace(startup, '<script src="./assets/js/theme-init.js"></script>'));
+html = html.replace(startup, '<script src="./assets/js/theme-init.js"></script>');
 
-// Version dependencies from the leaves up so each data change also
-// invalidates the browser and CDN cache keys of the importing modules.
-function versionReferences(name, references) {
-  let body = outputs.get(name).toString();
-  for (const [reference, target] of Object.entries(references)) {
-    if (!body.includes(reference)) throw new Error('Missing reference in ' + name);
-    const digest = createHash('sha256').update(outputs.get(target)).digest('hex').slice(0, 16);
-    body = body.replaceAll(reference, reference + '?v=' + digest);
-  }
-  outputs.set(name, body);
+// Ship the two small stylesheets in the first response, in cascade order.
+for (const name of ['assets/css/liquid-glass.css', 'assets/css/app.css']) {
+  const link = '<link rel="stylesheet" href="./' + name + '" />';
+  const css = outputs.get(name).toString();
+  if (!html.includes(link) || /<\/style|@import|url\(/i.test(css)) throw new Error('Check embedded styles: ' + name);
+  html = html.replace(link, () => '<style>\n' + css + '</style>');
+  outputs.delete(name);
 }
-versionReferences('assets/js/store.js', {
-  './data/generated-data.json': 'data/generated-data.json',
-});
-versionReferences('assets/js/app.js', {
-  './store.js': 'assets/js/store.js',
-  '../../data/game-data.js': 'data/game-data.js',
-});
-versionReferences('index.html', {
-  './assets/js/app.js': 'assets/js/app.js',
-  './assets/js/theme-init.js': 'assets/js/theme-init.js',
-  './assets/css/liquid-glass.css': 'assets/css/liquid-glass.css',
-  './assets/css/app.css': 'assets/css/app.css',
-});
+// Only the two local, dependency-free modules with named exports are inlined.
+// Keep module scope and fail the build if the import structure changes.
+const dependencies = new Map([
+  ['../../data/game-data.js', 'data/game-data.js'],
+  ['./store.js', 'assets/js/store.js'],
+]);
+const app = outputs.get('assets/js/app.js').toString().replace(
+  /^import \{([\w,\s]+)\} from '([^']+)';$/gm, (_, names, specifier) => {
+    const name = dependencies.get(specifier);
+    if (!name) throw new Error('Unexpected import: ' + specifier);
+    dependencies.delete(specifier);
+    const source = outputs.get(name).toString();
+    const exported = new Set([...source.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map(m => m[1]));
+    for (const binding of names.split(',').map(s => s.trim()).filter(Boolean)) {
+      if (!exported.has(binding)) throw new Error('Check named import from ' + specifier);
+    }
+    outputs.delete(name);
+    return source;
+  });
+if (dependencies.size || /^\s*import\b/m.test(app)) throw new Error('Check app imports');
+outputs.set('assets/js/app.js', app);
+
+// Data and code can now be updated and cached independently.
+for (const name of ['data/generated-data.json', 'assets/js/app.js', 'assets/js/theme-init.js', 'assets/favicon.svg']) {
+  const reference = './' + name;
+  if (!html.includes(reference)) throw new Error('Missing reference to ' + name);
+  const digest = createHash('sha256').update(outputs.get(name)).digest('hex').slice(0, 16);
+  html = html.replaceAll(reference, reference + '?v=' + digest);
+}
+outputs.set('index.html', html);
 
 for (const [name, body] of outputs) {
   if (/\.(html|js)$/.test(name) && /\son[a-z]+\s*=\s*["']/.test(body.toString())) {

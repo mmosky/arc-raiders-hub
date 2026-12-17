@@ -6,7 +6,7 @@ import {
 } from './store.js';
 
 const ui = {
-  homeQuery: '', lootQuery: '', lootAction: 'all', lootRarity: 'all', lootSort: 'price-desc',
+  lootQuery: '', lootAction: 'all', lootRarity: 'all', lootSort: 'price-desc',
   lootLimit: 36, cmdOpen: false, cmdQuery: '', selectedItemId: null, trail: [],
   planView: 'benches', onlyMissing: true, yieldSort: 'base',
 };
@@ -75,7 +75,7 @@ function icon(name, size = 18) {
 
 function renderItemIcon(item) {
   const allowed = typeof item.image === 'string' && item.image.startsWith('https://cdn.arctracker.io/');
-  const img = allowed ? `<img class="item-icon-img" src="${escapeHtml(item.image)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">` : '';
+  const img = allowed ? `<img class="item-icon-img" src="${escapeHtml(item.image)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" fetchpriority="low">` : '';
   return `<span class="item-icon-slot rarity-${item.rarity}" aria-hidden="true">${img}<span>${escapeHtml(item.nameZh.slice(0, 1))}</span></span>`;
 }
 
@@ -228,9 +228,10 @@ function quickResults(query, limit) {
 }
 
 function updateHomeSearchPartial() {
+  const query = document.getElementById('home-search-input').value;
   const el = document.getElementById('home-instant-results');
-  el.innerHTML = ui.homeQuery.trim() ? quickResults(ui.homeQuery, 6) : '';
-  syncClear('home', ui.homeQuery);
+  el.innerHTML = query.trim() ? quickResults(query, 6) : '';
+  syncClear('home', query);
 }
 
 function renderHomeView() {
@@ -238,16 +239,6 @@ function renderHomeView() {
   const shortlist = pinned ? pinned.reqs.map(benchMaterial).filter(row => row.missing) : plan.missing;
   const featured = ['assorted_seeds', 'rusted_gear', 'toaster', 'dog_collar'].map(findItem).filter(Boolean);
   return `<section class="bento-grid" aria-label="首页">
-    <div class="bento-card glass-l1 col-12 hero-search-card">
-      <div class="card-head"><h1 class="view-title">物资速查</h1><span class="card-subtitle">已收录 ${dataset.items.length} 件</span></div>
-      ${searchBox('home', ui.homeQuery)}
-      <div class="quick-links">
-        ${renderSeedTerm()}
-        <button data-plan-view="list">${icon('list')}出发清单</button>
-        <button data-goto-tab="workshop">${icon('tools')}升工作台</button>
-      </div>
-      <div class="instant-results" id="home-instant-results">${ui.homeQuery.trim() ? quickResults(ui.homeQuery, 6) : ''}</div>
-    </div>
     <article class="bento-card glass-l1 col-6">
       <div class="card-head"><h2 class="card-title">${pinned ? escapeHtml(pinned.ws.nameZh) + ' · 还缺什么' : '这趟带什么回来'}</h2>
         <button class="link-btn" data-plan-view="list">全部清单</button></div>
@@ -648,6 +639,13 @@ function renderApp() {
   plan = getPlan();
   const root = document.getElementById('app-view');
   const views = { home: renderHomeView, loot: renderLootView, workshop: renderWorkshopView, maps: renderMapsView, arc: renderArcView };
+  document.getElementById('home-hero').hidden = state.activeTab !== 'home';
+  document.getElementById('home-links').innerHTML = state.activeTab === 'home' ? `
+    ${renderSeedTerm()}
+    <button data-plan-view="list">${icon('list')}出发清单</button>
+    <button data-goto-tab="workshop">${icon('tools')}升工作台</button>` : '';
+  if (state.activeTab === 'home') updateHomeSearchPartial();
+  else document.getElementById('home-instant-results').replaceChildren();
   root.innerHTML = views[state.activeTab]();
   if (state.activeTab === 'loot') updateLootListPartial();
   renderDetailDrawer();
@@ -720,6 +718,9 @@ function bindSeedTips() {
 
 function bindEvents() {
   bindSeedTips();
+  document.addEventListener('load', e => {
+    if (e.target instanceof HTMLImageElement && e.target.matches('.item-icon-img')) e.target.classList.add('is-loaded');
+  }, true);
   document.addEventListener('error', e => {
     if (e.target instanceof HTMLImageElement && e.target.matches('.item-icon-img')) e.target.remove();
   }, true);
@@ -902,7 +903,6 @@ function bindEvents() {
   // 绝不重建输入框 DOM，且在拼音组合期间等待 compositionend 再触发结果更新
   const handleSearchUpdate = (target) => {
     if (target.id === 'home-search-input') {
-      ui.homeQuery = target.value;
       updateHomeSearchPartial();
       return;
     }
@@ -951,9 +951,7 @@ function bindEvents() {
     }
     if (e.key === '/' && !isInput && !ui.cmdOpen) {
       e.preventDefault();
-      const inlineInput =
-        document.getElementById('home-search-input') ||
-        document.getElementById('loot-search-input');
+      const inlineInput = document.getElementById(`${state.activeTab}-search-input`);
       if (inlineInput) {
         inlineInput.focus();
       } else {
@@ -976,13 +974,22 @@ document.querySelectorAll('[data-icon]').forEach(el => {
   el.innerHTML = icon(el.dataset.icon);
 });
 watchSystemTheme(syncNavActive);
+const homeInput = document.getElementById('home-search-input');
+// Keep the native input (including focus and in-progress IME text) while data loads.
+if (homeInput.value || document.activeElement === homeInput) state.activeTab = 'home';
+if (state.activeTab !== 'home') {
+  document.getElementById('home-hero').hidden = true;
+  document.getElementById('app-view').innerHTML = '<p role="status">正在加载物资…</p>';
+}
 loadFullDataset().then(ok => {
   if (!ok) {
+    document.getElementById('home-hero').hidden = true;
     document.getElementById('app-view').innerHTML =
       '<p role="alert">物资数据没加载出来，请检查网络后重试。</p><button class="link-btn" id="retry">重新加载</button>';
     document.getElementById('retry').addEventListener('click', () => location.reload());
     return;
   }
+  document.getElementById('home-count').textContent = `已收录 ${dataset.items.length} 件`;
   bindEvents();
   renderApp();
   startEventTick();
