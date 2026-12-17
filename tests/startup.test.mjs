@@ -10,7 +10,7 @@ test('build preloads data independently of the application and embeds styles in 
   const root = mkdtempSync(join(tmpdir(), 'site-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const path of [
-    'scripts/build-site.mjs', 'scripts/validate-data.mjs', 'index.html', 'robots.txt', 'sitemap.xml',
+    'scripts/build-site.mjs', 'scripts/validate-data.mjs', 'edgeone.json', 'index.html', 'robots.txt', 'sitemap.xml',
     'assets/favicon.svg', 'assets/css/liquid-glass.css', 'assets/css/app.css', 'assets/js/app.js',
     'assets/js/store.js', 'data/game-data.js', 'data/generated-data.json',
   ]) {
@@ -19,7 +19,7 @@ test('build preloads data independently of the application and embeds styles in 
   }
   const read = name => readFileSync(join(root, name), 'utf8');
   const build = () => {
-    execFileSync(process.execPath, ['scripts/build-site.mjs'], { cwd: root });
+    execFileSync(process.execPath, ['scripts/build-site.mjs'], { cwd: root, stdio: 'pipe' });
     return read('dist/index.html');
   };
   const address = path => './' + path + '?v=' +
@@ -30,9 +30,12 @@ test('build preloads data independently of the application and embeds styles in 
   const app = address('assets/js/app.js');
   assert.ok(head.includes('rel="preload" as="fetch" href="' + data + '" crossorigin'));
   assert.ok(head.includes('type="module" src="' + app + '"'));
-  assert.ok(head.includes(address('assets/js/theme-init.js')));
+  assert.doesNotMatch(head, /theme-init\.js|rel="stylesheet"/);
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(inline.length, 1);
+  const hash = createHash('sha256').update(inline[0][1]).digest('base64');
+  assert.ok(read('edgeone.json').includes("script-src 'self' 'sha256-" + hash + "'; script-src-attr 'none'"));
   assert.ok(html.includes('id="home-search-input"'));
-  assert.doesNotMatch(html, /rel="stylesheet"|<script>/);
   assert.deepEqual([...head.matchAll(/<style>\n([\s\S]*?)<\/style>/g)].map(m => m[1]),
     [read('assets/css/liquid-glass.css'), read('assets/css/app.css')]);
   const module = read('dist/assets/js/app.js');
@@ -46,6 +49,9 @@ test('build preloads data independently of the application and embeds styles in 
   const updated = build();
   assert.ok(updated.includes(app));
   assert.ok(updated.includes(address(file)) && !updated.includes(data));
+
+  writeFileSync(join(root, 'index.html'), read('index.html').replace('<script>', '<script>\n'));
+  assert.throws(build, /theme initializer and its CSP hash/);
 });
 
 test('fetch consumes the preload and falls back to saved data after a failed update', async t => {

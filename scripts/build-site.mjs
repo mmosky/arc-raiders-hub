@@ -13,21 +13,24 @@ const files = [
   'data/game-data.js', 'data/generated-data.json',
 ];
 
-const outputs = new Map();
-for (const name of files) {
+function readSource(name) {
   const path = resolve(root, name);
   if (realpathSync(path) !== path || !lstatSync(path).isFile()) throw new Error('Unexpected source: ' + name);
   if (name === 'data/generated-data.json') validate(readData(path));
-  outputs.set(name, readFileSync(path));
+  return readFileSync(path);
 }
+const outputs = new Map(files.map(name => [name, readSource(name)]));
 
-// Preserve the early theme initialization without allowing inline JavaScript.
-let html = outputs.get('index.html').toString();
-const startup = /<script>([\s\S]*?)<\/script>/g;
-const scripts = [...html.matchAll(startup)];
+// The theme must run before first paint. Pin only this exact script in the CSP.
+let html = outputs.get('index.html').toString().replace(/\r\n?/g, '\n');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if (scripts.length !== 1) throw new Error('Expected one theme initializer');
-outputs.set('assets/js/theme-init.js', scripts[0][1].trim() + '\n');
-html = html.replace(startup, '<script src="./assets/js/theme-init.js"></script>');
+const hash = createHash('sha256').update(scripts[0][1]).digest('base64');
+const policy = JSON.parse(readSource('edgeone.json')).headers.find(rule => rule.source === '/*')
+  ?.headers.find(h => h.key === 'Content-Security-Policy')?.value;
+if (!policy?.split(';').some(rule => rule.trim() === "script-src 'self' 'sha256-" + hash + "'")) {
+  throw new Error('Review the theme initializer and its CSP hash before building');
+}
 
 // Ship the two small stylesheets in the first response, in cascade order.
 for (const name of ['assets/css/liquid-glass.css', 'assets/css/app.css']) {
@@ -60,7 +63,7 @@ if (dependencies.size || /^\s*import\b/m.test(app)) throw new Error('Check app i
 outputs.set('assets/js/app.js', app);
 
 // Data and code can now be updated and cached independently.
-for (const name of ['data/generated-data.json', 'assets/js/app.js', 'assets/js/theme-init.js', 'assets/favicon.svg']) {
+for (const name of ['data/generated-data.json', 'assets/js/app.js', 'assets/favicon.svg']) {
   const reference = './' + name;
   if (!html.includes(reference)) throw new Error('Missing reference to ' + name);
   const digest = createHash('sha256').update(outputs.get(name)).digest('hex').slice(0, 16);
