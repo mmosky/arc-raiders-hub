@@ -184,6 +184,19 @@ function renderInfoTip(text, alignClass = '') {
   `;
 }
 
+function renderSeedTerm(heading = false) {
+  const id = heading ? 'seed-heading-tip' : 'seed-shortcut-tip';
+  const label = `${icon('seed', heading ? 22 : 18)}跑种子`;
+  return `<div class="seed-term">
+    ${heading ? `<h2 class="card-title">${label}</h2>` :
+      `<button type="button" data-find-sources="assorted_seeds" aria-describedby="${id}">${label}</button>`}
+    <button type="button" class="seed-help" aria-label="什么是跑种子？" aria-describedby="${id}">
+      <span aria-hidden="true">?</span>
+    </button>
+    <span class="info-tip-pop" role="tooltip" id="${id}">专门进图攒「混合种子」，找塞莱斯特换材料。种子能直接捡，也能从多余的杏子、柠檬里拆出来。</span>
+  </div>`;
+}
+
 function searchBox(id, value) {
   return `<div class="search-input-shell">
     ${icon('search', 20)}
@@ -229,7 +242,7 @@ function renderHomeView() {
       <div class="card-head"><h1 class="view-title">物资速查</h1><span class="card-subtitle">已收录 ${dataset.items.length} 件</span></div>
       ${searchBox('home', ui.homeQuery)}
       <div class="quick-links">
-        <button data-find-sources="assorted_seeds">${icon('seed')}跑种子</button>
+        ${renderSeedTerm()}
         <button data-plan-view="list">${icon('list')}出发清单</button>
         <button data-goto-tab="workshop">${icon('tools')}升工作台</button>
       </div>
@@ -293,7 +306,7 @@ function renderSources(target) {
   const rows = [...sourcesFor(target.id)].sort((a, b) => value(b) - value(a) || b.base - a.base);
   return `<section class="source-panel glass-l1">
     <div class="card-head">
-      <h2 class="card-title">${icon(seeds ? 'seed' : 'box', 22)}${seeds ? '跑种子' : '拆出' + escapeHtml(target.nameZh)}</h2>
+      ${seeds ? renderSeedTerm(true) : `<h2 class="card-title">${icon('box', 22)}拆出${escapeHtml(target.nameZh)}</h2>`}
       ${materialLink(target.id, '查看' + target.nameZh, 'link-btn')}
     </div>
     ${seeds ? `<div class="route-tips">
@@ -340,7 +353,7 @@ function updateLootListPartial() {
 function renderLootView() {
   return `<section aria-label="物资速查">
     <div class="view-header"><h1 class="view-title">物资速查</h1>
-      <button class="link-btn" data-find-sources="assorted_seeds">${icon('seed')}跑种子</button>
+      ${renderSeedTerm()}
     </div>
     ${searchBox('loot', ui.lootQuery)}
     <div id="loot-sources"></div>
@@ -663,7 +676,50 @@ function syncStock(input) {
   input.value = state.counts[input.dataset.stock] || 0;
 }
 
+function bindSeedTips() {
+  function show(term) {
+    const active = document.querySelector('.seed-term.is-open');
+    active?.classList.remove('is-open', 'is-above');
+    if (!term) return;
+    const tip = term.querySelector('[role="tooltip"]');
+    const { top, bottom } = term.getBoundingClientRect();
+    const space = tip.offsetHeight + 12;
+    const avoidRoutes = term.closest('.source-panel');
+    term.classList.toggle('is-above', top > space && (avoidRoutes || innerHeight - bottom < space));
+    term.classList.add('is-open');
+  }
+
+  // 同一入口内从文字移到问号或提示框时，保持说明可见。
+  document.addEventListener('pointerover', e => {
+    const term = e.target.closest('.seed-term');
+    if (term && e.pointerType === 'mouse' && !term.contains(e.relatedTarget)) show(term);
+  });
+  document.addEventListener('pointerout', e => {
+    const term = e.target.closest('.seed-term.is-open');
+    if (term && e.pointerType === 'mouse' && !term.contains(e.relatedTarget)) show(null);
+  });
+  document.addEventListener('focusin', e => {
+    const term = e.target.closest('.seed-term');
+    if (term && e.target.matches(':focus-visible')) show(term);
+  });
+  document.addEventListener('focusout', e => {
+    const term = e.target.closest('.seed-term.is-open');
+    if (term && !term.contains(e.relatedTarget)) show(null);
+  });
+  document.addEventListener('click', e => {
+    const help = e.target.closest('.seed-help');
+    if (help) {
+      const term = help.closest('.seed-term');
+      show(term.classList.contains('is-open') ? null : term);
+    } else if (!e.target.closest('.seed-term')) show(null);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') show(null);
+  });
+}
+
 function bindEvents() {
+  bindSeedTips();
   document.addEventListener('error', e => {
     if (e.target instanceof HTMLImageElement && e.target.matches('.item-icon-img')) e.target.remove();
   }, true);
