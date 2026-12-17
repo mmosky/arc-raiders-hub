@@ -15,6 +15,14 @@
 
 ---
 
+## 数据来源与进度保存
+
+游戏数据来自 [RaidTheory/arcraiders-data](https://github.com/RaidTheory/arcraiders-data)。同步脚本会合并 `data/cn-overrides.json` 中的中文译名、物资提示和事件时间表。
+
+工坊等级、物资数量和显示偏好保存在当前浏览器的 `localStorage` 中，不会在设备间同步。清除本站数据会重置这些记录。
+
+---
+
 ## 项目结构
 
 ```text
