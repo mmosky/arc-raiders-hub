@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="《弧光猎人》(ARC Raiders) 现代化工具站 ARCRUN.NET：581 项全量物资留卖拆速查、实时地图事件倒计时、斯佩兰扎工坊进度联动、ARC 机械弱点图鉴。" />
+    <meta name="keywords" content="弧光猎人,ARC Raiders,弧光猎人工具站,弧光猎人攻略,物资留卖拆,斯佩兰扎工坊,地图事件倒计时,ARCRUN" />
+    <meta name="theme-color" id="meta-theme-color" content="#090b0e" />
+    <link rel="canonical" href="https://arcrun.net/" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="弧光猎人工具站 · ARCRUN.NET" />
+    <meta property="og:title" content="弧光猎人工具站 · ARCRUN.NET — 物资留卖拆 / 地图事件 / 工坊追踪" />
+    <meta property="og:description" content="3 秒极速查物留卖拆、实时地图事件轮换倒计时、斯佩兰扎工坊进度反向联动与 ARC 机械弱点速查。" />
+    <meta property="og:url" content="https://arcrun.net/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="弧光猎人工具站 · ARCRUN.NET" />
+    <meta name="twitter:description" content="《弧光猎人》(ARC Raiders) 物资留卖拆速查、实时地图事件倒计时与工坊进度联动工具站。" />
+    <title>弧光猎人工具站 · ARCRUN.NET</title>
+    <link rel="stylesheet" href="./assets/css/liquid-glass.css" />
+    <link rel="stylesheet" href="./assets/css/app.css" />
+    <script>
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem('arc_raiders_hub_state_v2') || '{}');
+          var mode = saved.theme || 'auto';
+          var isLight = mode === 'light' || (mode === 'auto' && !window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isLight) {
+            document.documentElement.setAttribute('data-theme', 'light');
+            document.documentElement.style.colorScheme = 'light';
+            var m = document.getElementById('meta-theme-color');
+            if (m) m.setAttribute('content', '#eef1f5');
+          }
+          if (saved.perfMode === 'low') document.documentElement.setAttribute('data-perf', 'low');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- 底层环境光斑画布（支撑 Apple Liquid Glass 折射层次） -->
+    <div class="ambient-canvas" aria-hidden="true">
+      <div class="ambient-orb ambient-orb-1"></div>
+      <div class="ambient-orb ambient-orb-2"></div>
+      <div class="ambient-orb ambient-orb-3"></div>
+    </div>
+
+    <div class="app-shell">
+      <!-- PC 端：三段式悬浮液态玻璃胶囊导航 -->
+      <header class="pc-nav-wrap" aria-label="主导航">
+        <div class="brand-pill glass-l3 specular-border">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 17.5A9 9 0 1 1 19.2 8.2" stroke="var(--accent-primary)" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="2.6" fill="var(--accent-secondary)"/>
+              <path d="M12 18.5h6.5" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <span class="brand-title">弧光猎人</span>
+            <span class="brand-sub">ARCRUN.NET</span>
+          </div>
+        </div>
+
+        <nav class="nav-pill-group glass-l3 specular-border">
+          <button type="button" class="nav-tab-btn liquid-press is-active" data-tab="home">实时看板</button>
+          <button type="button" class="nav-tab-btn liquid-press" data-tab="loot">物资速查</button>
+          <button type="button" class="nav-tab-btn liquid-press" data-tab="maps">战术地图</button>
+          <button type="button" class="nav-tab-btn liquid-press" data-tab="workshop">基地工坊</button>
+          <button type="button" class="nav-tab-btn liquid-press" data-tab="arc">ARC 图鉴</button>
+        </nav>
+
+        <div class="nav-actions-pill glass-l3 specular-border">
+          <button type="button" id="pc-nav-search-btn" class="icon-pill-btn liquid-press" data-open-cmd title="全局查物 (⌘K 或 /)">
+            🔍 查物 <span class="kbd-hint">⌘K</span>
+          </button>
+          <button type="button" class="icon-pill-btn liquid-press" data-toggle-perf title="切换玻璃光影特效 / 省电流畅模式">✨ 质感</button>
+          <button type="button" class="icon-pill-btn liquid-press" data-toggle-theme title="切换主题：跟随系统 / 浅色 / 深色">◐ 自动</button>
+        </div>
+      </header>
+
+      <!-- 手机移动端：吸顶极速查物胶囊顶栏 -->
+      <header class="mobile-header" aria-label="移动端快捷栏">
+        <button type="button" class="mobile-search-trigger glass-l3 specular-border liquid-press" data-open-cmd>
+          <span class="brand-mark" style="width:26px;height:26px;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" style="width:15px;height:15px;">
+              <path d="M5.5 17.5A9 9 0 1 1 19.2 8.2" stroke="var(--accent-primary)" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="2.6" fill="var(--accent-secondary)"/>
+              <path d="M12 18.5h6.5" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span style="flex:1;">查物品留/卖/拆（如烤面包机）...</span>
+          <span style="font-size:15px;">🔍</span>
+        </button>
+        <button type="button" class="icon-pill-btn glass-l3 specular-border liquid-press" style="height:46px;width:46px;" data-toggle-theme aria-label="切换主题（自动/浅色/深色）">◐</button>
+      </header>
+
+      <!-- 主内容渲染区 -->
+      <main id="app-view" role="main"></main>
+    </div>
+
+    <!-- 手机移动端：底部悬浮液态玻璃 5-Tab Floating Dock -->
+    <nav class="mobile-dock glass-l3 specular-border" aria-label="移动端底部导航">
+      <button type="button" class="dock-btn liquid-press is-active" data-tab="home">
+        <span style="font-size:16px;">⚡</span>
+        <span>看板</span>
+      </button>
+      <button type="button" class="dock-btn liquid-press" data-tab="loot">
+        <span style="font-size:16px;">📦</span>
+        <span>物资</span>
+      </button>
+      <button type="button" class="dock-btn liquid-press" data-tab="maps">
+        <span style="font-size:16px;">🗺️</span>
+        <span>地图</span>
+      </button>
+      <button type="button" class="dock-btn liquid-press" data-tab="workshop">
+        <span style="font-size:16px;">🔧</span>
+        <span>工坊</span>
+      </button>
+      <button type="button" class="dock-btn liquid-press" data-tab="arc">
+        <span style="font-size:16px;">🤖</span>
+        <span>图鉴</span>
+      </button>
+    </nav>
+
+    <!-- L4 模态框：全局极速查物 Command Palette -->
+    <div id="cmd-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="全局物品搜索">
+      <div class="cmd-palette glass-l4 specular-border">
+        <div class="search-input-shell">
+          <span style="color:var(--text-tertiary);">🔍</span>
+          <input id="cmd-input" class="search-input" type="search" placeholder="输入中/英文或拼音首字母（如 kmbj / gear / guitar）..." autocomplete="off" />
+          <button type="button" class="icon-pill-btn liquid-press" id="close-cmd-btn" style="height:30px;min-width:30px;padding:0 8px;">Esc</button>
+        </div>
+        <div id="cmd-results" class="cmd-list"></div>
+      </div>
+    </div>
+
+    <!-- L4 详情抽屉：PC 右侧滑出 / 移动端 Bottom Sheet -->
+    <div id="detail-drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="物品详情">
+      <div id="detail-drawer-content" class="detail-sheet glass-l4 specular-border"></div>
+    </div>
+
+    <!-- 悬浮玻璃 Toast -->
+    <div id="toast" class="toast glass-l3 specular-border" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./assets/js/app.js"></script>
+  </body>
+</html>

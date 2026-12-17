@@ -1,0 +1,374 @@
+/* ==========================================================================
+   Apple Liquid Glass Design System (WWDC 2025 / iOS 26 Inspired)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* 1. 画布与环境光底色（Ambient Canvas） */
+  --bg-canvas: #090b0e;
+  --bg-ambient-1: rgba(232, 114, 42, 0.16);
+  --bg-ambient-2: rgba(56, 152, 178, 0.14);
+  --bg-ambient-3: rgba(180, 195, 210, 0.06);
+
+  /* 2. 4 级玻璃表面 Tint */
+  --glass-surface-bg: rgba(20, 24, 30, 0.72);
+  --glass-elevated-bg: rgba(30, 36, 46, 0.60);
+  --glass-floating-bg: rgba(22, 28, 38, 0.54);
+  --glass-modal-bg: rgba(16, 20, 27, 0.84);
+  --glass-control-bg: rgba(255, 255, 255, 0.07);
+  --glass-control-hover: rgba(255, 255, 255, 0.14);
+  --glass-pill-active: rgba(255, 255, 255, 0.16);
+
+  /* 3. 镜面高光、边框与分层投影（深色模式） */
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-specular-top: rgba(255, 255, 255, 0.38);
+  --border-specular-mid: rgba(255, 255, 255, 0.11);
+  --border-specular-bottom: rgba(255, 255, 255, 0.04);
+  --inner-highlight: rgba(255, 255, 255, 0.22);
+  --inner-shadow: rgba(0, 0, 0, 0.48);
+  --shadow-l1: 0 6px 20px -6px rgba(0, 0, 0, 0.28);
+  --shadow-l2: 0 12px 32px -8px rgba(0, 0, 0, 0.36);
+  --shadow-l3: 0 8px 24px -4px rgba(0, 0, 0, 0.32), 0 20px 48px -12px rgba(0, 0, 0, 0.42);
+  --shadow-l4: 0 24px 64px -12px rgba(0, 0, 0, 0.62);
+  --pill-active-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.34), 0 2px 8px rgba(0, 0, 0, 0.18);
+
+  /* 4. 文本层级（WCAG AA ≥ 4.5:1） */
+  --text-primary: #f4f5f7;
+  --text-secondary: rgba(226, 232, 240, 0.74);
+  --text-tertiary: rgba(180, 192, 208, 0.50);
+
+  /* 5. 品牌强调色（复古工业弧光琥珀 + 战术青） */
+  --accent-primary: #f27d3b;
+  --accent-primary-bg: rgba(242, 125, 59, 0.15);
+  --accent-primary-border: rgba(242, 125, 59, 0.38);
+  --accent-secondary: #4cc3d9;
+
+  /* 6. 物品稀有度色板 */
+  --rarity-common: #a6b0bd;
+  --rarity-common-bg: rgba(166, 176, 189, 0.12);
+  --rarity-common-border: rgba(166, 176, 189, 0.28);
+
+  --rarity-uncommon: #4ade80;
+  --rarity-uncommon-bg: rgba(74, 222, 128, 0.12);
+  --rarity-uncommon-border: rgba(74, 222, 128, 0.30);
+
+  --rarity-rare: #38bdf8;
+  --rarity-rare-bg: rgba(56, 189, 248, 0.13);
+  --rarity-rare-border: rgba(56, 189, 248, 0.32);
+
+  --rarity-epic: #c084fc;
+  --rarity-epic-bg: rgba(192, 132, 252, 0.14);
+  --rarity-epic-border: rgba(192, 132, 252, 0.34);
+
+  --rarity-legendary: #f59e0b;
+  --rarity-legendary-bg: rgba(245, 158, 11, 0.15);
+  --rarity-legendary-border: rgba(245, 158, 11, 0.42);
+
+  /* 7. 物品处置状态色（必留 / 可拆 / 出售） */
+  --status-keep: #fb7185;
+  --status-keep-bg: rgba(251, 113, 133, 0.15);
+  --status-keep-border: rgba(251, 113, 133, 0.38);
+
+  --status-salvage: #2dd4bf;
+  --status-salvage-bg: rgba(45, 212, 191, 0.13);
+  --status-salvage-border: rgba(45, 212, 191, 0.34);
+
+  --status-sell: #fbbf24;
+  --status-sell-bg: rgba(251, 191, 36, 0.14);
+  --status-sell-border: rgba(251, 191, 36, 0.34);
+
+  /* 8. 字体与动效曲线 */
+  --font-sans: "SF Pro Display", "SF Pro Text", "Inter", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 9. 同心圆角 Token */
+  --radius-modal: 28px;
+  --radius-card: 24px;
+  --radius-inner: 12px;
+  --radius-chip: 9999px;
+}
+
+/* === 浅色主题（日间/户外强光查阅适配，轻盈漫反射阴影不发脏） === */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #eef1f5;
+  --bg-ambient-1: rgba(242, 125, 59, 0.15);
+  --bg-ambient-2: rgba(56, 165, 195, 0.15);
+  --bg-ambient-3: rgba(255, 255, 255, 0.78);
+
+  --glass-surface-bg: rgba(255, 255, 255, 0.76);
+  --glass-elevated-bg: rgba(255, 255, 255, 0.68);
+  --glass-floating-bg: rgba(255, 255, 255, 0.64);
+  --glass-modal-bg: rgba(250, 251, 253, 0.92);
+  --glass-control-bg: rgba(15, 23, 42, 0.045);
+  --glass-control-hover: rgba(15, 23, 42, 0.085);
+  --glass-pill-active: rgba(255, 255, 255, 0.96);
+
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-specular-top: rgba(255, 255, 255, 0.98);
+  --border-specular-mid: rgba(255, 255, 255, 0.58);
+  --border-specular-bottom: rgba(15, 23, 42, 0.09);
+  --inner-highlight: rgba(255, 255, 255, 0.95);
+  --inner-shadow: rgba(15, 23, 42, 0.05);
+  --shadow-l1: 0 4px 16px -4px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-l2: 0 10px 28px -8px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-l3: 0 8px 24px -6px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-l4: 0 20px 56px -12px rgba(15, 23, 42, 0.18), 0 4px 16px rgba(15, 23, 42, 0.06);
+  --pill-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 8px rgba(15, 23, 42, 0.09);
+
+  --text-primary: #11161f;
+  --text-secondary: rgba(17, 22, 31, 0.68);
+  --text-tertiary: rgba(17, 22, 31, 0.46);
+
+  --accent-primary: #d95e1a;
+  --accent-secondary: #0e8ba3;
+
+  --rarity-common: #525e6e;
+  --rarity-uncommon: #15803d;
+  --rarity-rare: #0369a1;
+  --rarity-epic: #7e22ce;
+  --rarity-legendary: #b45309;
+
+  --status-keep: #be123c;
+  --status-salvage: #0f766e;
+  --status-sell: #b45309;
+}
+
+/* === 背景环境光斑层（无环境光斑则玻璃无折射感） === */
+.ambient-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  transition: background-color 280ms ease;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.95;
+}
+
+.ambient-orb-1 {
+  width: 56vw;
+  height: 56vw;
+  max-width: 720px;
+  max-height: 720px;
+  top: -18%;
+  left: -10%;
+  background: radial-gradient(circle, var(--bg-ambient-1) 0%, transparent 70%);
+}
+
+.ambient-orb-2 {
+  width: 52vw;
+  height: 52vw;
+  max-width: 680px;
+  max-height: 680px;
+  bottom: -16%;
+  right: -8%;
+  background: radial-gradient(circle, var(--bg-ambient-2) 0%, transparent 70%);
+}
+
+.ambient-orb-3 {
+  width: 40vw;
+  height: 40vw;
+  max-width: 520px;
+  max-height: 520px;
+  top: 32%;
+  left: 36%;
+  background: radial-gradient(circle, var(--bg-ambient-3) 0%, transparent 70%);
+}
+
+/* === 1px 镜面渐变边框（Specular Border） === */
+.specular-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.specular-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    145deg,
+    var(--border-specular-top) 0%,
+    var(--border-specular-mid) 40%,
+    var(--border-specular-bottom) 74%,
+    var(--border-specular-mid) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* === L1: Base Surface（Bento 内容卡片，稳重克制不喧宾夺主） === */
+.glass-l1 {
+  background: var(--glass-surface-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 0 var(--inner-highlight),
+    var(--shadow-l1);
+}
+
+/* === L2: Elevated Glass Card（重点交互卡片） === */
+.glass-l2 {
+  background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.06) 0%,
+      rgba(255, 255, 255, 0.01) 100%
+    ),
+    var(--glass-elevated-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow:
+    inset 0 1px 0.5px 0 var(--inner-highlight),
+    inset 0 -1px 0 0 var(--inner-shadow),
+    var(--shadow-l2);
+}
+
+/* === L3: Floating Nav & Dock（液态玻璃核心浮层 — Chrome Layer） === */
+.glass-l3 {
+  background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.03) 48%,
+      rgba(255, 255, 255, 0.07) 100%
+    ),
+    var(--glass-floating-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(210%);
+  backdrop-filter: blur(28px) saturate(210%);
+  box-shadow:
+    inset 0 1px 1px 0 var(--border-specular-top),
+    inset 0 -1px 1px 0 var(--inner-shadow),
+    var(--shadow-l3);
+}
+
+/* === L4: Modal Overlay & Bottom Sheet === */
+.glass-l4 {
+  background: var(--glass-modal-bg);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  backdrop-filter: blur(36px) saturate(190%);
+  box-shadow:
+    inset 0 1px 1px 0 var(--border-specular-top),
+    inset 0 -1px 0 0 var(--inner-shadow),
+    var(--shadow-l4);
+}
+
+/* === 等宽数字 === */
+.num-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* === 微动效：Apple 克制物理按压弹性 + 极淡顶部镜面微亮 === */
+.liquid-press {
+  transition:
+    transform 220ms var(--ease-spring),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+.liquid-press:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .liquid-press:hover {
+    box-shadow: inset 0 1px 0 0 var(--inner-highlight);
+  }
+}
+
+/* === 语义玻璃徽章 === */
+.badge-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.badge-keep {
+  color: var(--status-keep);
+  background: var(--status-keep-bg);
+  border-color: var(--status-keep-border);
+}
+
+.badge-salvage {
+  color: var(--status-salvage);
+  background: var(--status-salvage-bg);
+  border-color: var(--status-salvage-border);
+}
+
+.badge-sell {
+  color: var(--status-sell);
+  background: var(--status-sell-bg);
+  border-color: var(--status-sell-border);
+}
+
+.rarity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.rarity-common { --r-color: var(--rarity-common); --r-bg: var(--rarity-common-bg); --r-border: var(--rarity-common-border); }
+.rarity-uncommon { --r-color: var(--rarity-uncommon); --r-bg: var(--rarity-uncommon-bg); --r-border: var(--rarity-uncommon-border); }
+.rarity-rare { --r-color: var(--rarity-rare); --r-bg: var(--rarity-rare-bg); --r-border: var(--rarity-rare-border); }
+.rarity-epic { --r-color: var(--rarity-epic); --r-bg: var(--rarity-epic-bg); --r-border: var(--rarity-epic-border); }
+.rarity-legendary { --r-color: var(--rarity-legendary); --r-bg: var(--rarity-legendary-bg); --r-border: var(--rarity-legendary-border); }
+
+/* === 低端机性能模式 & 系统无障碍降级 === */
+[data-perf="low"] .glass-l1,
+[data-perf="low"] .glass-l2,
+[data-perf="low"] .glass-l3,
+[data-perf="low"] .glass-l4 {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: #141820 !important;
+}
+
+[data-theme="light"][data-perf="low"] .glass-l1,
+[data-theme="light"][data-perf="low"] .glass-l2,
+[data-theme="light"][data-perf="low"] .glass-l3,
+[data-theme="light"][data-perf="low"] .glass-l4 {
+  background: #ffffff !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-l1, .glass-l2, .glass-l3, .glass-l4 {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "_meta": {
+    "description": "《弧光猎人》(ARC Raiders 国服) 本地化覆盖层。上游国际服数据同步更新时，本文件中的国服官方译名、避坑点评、版本开关与国服事件时间表永远优先且不会被覆盖。",
+    "serverRegion": "中国大陆（国服适配层）",
+    "lastVerified": "2026-12-15"
+  },
+  "items": {
+    "queen_reactor": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "女王 Boss 掉落；制作传奇武器 Equalizer / Jupiter 核心材料，前期务必保留，终局富余可直接高价出售。"
+    },
+    "acoustic_guitar": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "千万别拆！基地拆解只出低级基础材料（血亏），直接卖给商人拿 7,000 币最划算。"
+    },
+    "bastion_cell": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "堡垒机甲掉落，装备台 Lv.3 硬性需求；升满后回基地拆解可拿高级机械元件。"
+    },
+    "rusted_gear": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "经典「伪垃圾」！枪械台 Lv.3 升级刚需，未升满前严禁出售或局内拆解。"
+    },
+    "very_comfortable_pillow": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "拾荒公鸡 Scrappy 升 Lv.5 刚需；不可拆解，满级后直接卖钱。"
+    },
+    "toaster": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "居民区最易误卖的「伪垃圾」之一！精炼台 Lv.2 必留，升完后再直接出售。"
+    },
+    "alarm_clock": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "缺电子合成材料（处理器）时强烈建议带回斯佩兰扎基地拆解，不要在局内拆。"
+    },
+    "dog_collar": {
+      "cnVerified": true,
+      "featured": true,
+      "tip": "前期开荒极易误卖！拾荒公鸡 Scrappy 升 Lv.2 必留 1 个，升完后可随手卖或拆。"
+    },
+    "lemon": {
+      "cnVerified": true,
+      "tip": "Scrappy 升级刚需水果！蹲「繁花盛放」事件去蓝门橄榄林或大坝红湖果树极易凑齐。"
+    },
+    "apricot": {
+      "cnVerified": true,
+      "tip": "Scrappy 多级升级共需大量杏子，大坝红湖沿岸与繁花盛放果篮必捡。"
+    }
+  },
+  "maps": {
+    "dam_battlegrounds": {
+      "cnVerified": true,
+      "unlockRuns": 0,
+      "duration": "30 分钟",
+      "difficulty": "新手推荐",
+      "accent": "#4CC3D9",
+      "summary": "水淹工业区与发电厂，新手开荒主战场。红湖与公寓区盛产 Scrappy 升级水果与狗项圈。",
+      "keySpots": ["发电厂主控室（电子件）", "红湖果林（柠檬/杏子）", "居民公寓抽屉（狗项圈/烤面包机）", "水坝南部常规撤离点"]
+    },
+    "buried_city": {
+      "cnVerified": true,
+      "unlockRuns": 8,
+      "duration": "30 分钟",
+      "difficulty": "中等",
+      "accent": "#F27D3B",
+      "summary": "沙丘掩埋的废墟巷战，屋顶垂直伏击高发。室内暗区多，极适合搜刮居民区与医疗物资。",
+      "keySpots": ["废弃医院（生物扫描仪/医疗包）", "沙埋住宅群（枕头/闹钟）", "地下地铁通道（高危撤离）", "高楼狙击屋顶"]
+    },
+    "the_spaceport": {
+      "cnVerified": true,
+      "unlockRuns": 12,
+      "duration": "30 / 40 分钟",
+      "difficulty": "高危",
+      "accent": "#38BDF8",
+      "summary": "巨型工业航天遗址，高价值科技与工业元件核心产区，多人混战频发。",
+      "keySpots": ["发射塔顶层（空投蓝图）", "隐藏地堡（40分钟延长事件）", "机库维修间（生锈齿轮/工业电池）", "货运坪 ARC 巡逻区"]
+    },
+    "the_blue_gate": {
+      "cnVerified": true,
+      "unlockRuns": 18,
+      "duration": "30 / 40 分钟",
+      "difficulty": "高危",
+      "accent": "#4ADE80",
+      "summary": "高海拔山谷要塞，长视野狙击与狭窄隘口并存。橄榄林是柠檬/橄榄必刷点，也是女王常驻区。",
+      "keySpots": ["橄榄林 Olive Grove（水果圣地）", "收割者事件区（女王 Boss）", "封锁之门地堡（40分钟延长）", "山谷东侧逃生舱口"]
+    },
+    "stella_montis": {
+      "cnVerified": true,
+      "unlockRuns": 24,
+      "duration": "30 分钟",
+      "difficulty": "极难",
+      "accent": "#C084FC",
+      "summary": "后期高难山地科研设施（可由已解锁队友带入），顶级蓝图与终局材料核心产区。",
+      "keySpots": ["高海拔科研中心（顶级蓝图）", "低温反应堆区（寒潮高危）", "山地缆车撤离点", "重型 ARC 守卫走廊"]
+    }
+  },
+  "bots": {
+    "arc_queen": {
+      "nameZh": "女王",
+      "threatZh": "Boss 级",
+      "tacticZh": "地图级世界 Boss（常驻收割者事件）。必须多人协作先用重火力/爆炸物破除深灰重甲，严格卡掩体输出红核与亮黄关节。"
+    },
+    "arc_bastion": {
+      "nameZh": "堡垒",
+      "threatZh": "高危地面",
+      "tacticZh": "正面重型加特林与深灰重甲极厚，切忌正面硬刚！队友拉仇恨或绕后，用穿甲弹/爆炸物集火背部亮黄燃料罐。"
+    },
+    "arc_bombardier": {
+      "nameZh": "轰炸机",
+      "threatZh": "高危火炮",
+      "tacticZh": "远程重型火炮平台，覆盖打击威力极大；利用掩体快速近身绕后，集火背部黄色罐体直击核心。"
+    },
+    "arc_rocketeer": {
+      "nameZh": "火箭手",
+      "threatZh": "高危空中",
+      "tacticZh": "空旷地带极易被火箭弹幕秒杀！听见锁定音效立刻躲入室内卡门框，优先打爆两侧推进引擎使其坠毁。"
+    },
+    "arc_leaper": {
+      "nameZh": "跃迁者",
+      "threatZh": "高危地面",
+      "tacticZh": "高机动突进扑杀单位，优先打断腿部关节废掉机动性，利用狭小门口或高低差掩体卡住其扑击路径。"
+    },
+    "arc_wasp": {
+      "nameZh": "黄蜂",
+      "threatZh": "基础空中",
+      "tacticZh": "常见巡逻无人机，点射打掉任意一侧推进旋翼即可让其螺旋失控坠毁。"
+    },
+    "arc_hornet": {
+      "nameZh": "大黄蜂",
+      "threatZh": "中危空中",
+      "tacticZh": "强化版空中无人机，优先打掉推进器或使用轻穿甲武器快速清理。"
+    },
+    "arc_tick": {
+      "nameZh": "蜱虫",
+      "threatZh": "基础伏击",
+      "tacticZh": "常埋伏在室内天花板/墙面飞扑吸血，进废弃建筑先抬头扫视，近战或普通枪械一击必杀。"
+    },
+    "arc_snitch": {
+      "nameZh": "告密者",
+      "threatZh": "优先侦察",
+      "tacticZh": "本身伤害不高但会标记玩家并摇来大批高危 ARC 增援！发现后必须第一时间消音或集火秒杀。"
+    }
+  },
+  "eventSchedules": [
+    {
+      "id": "evt-lush-blooms",
+      "mapId": "the_blue_gate",
+      "mapName": "蓝门",
+      "nameZh": "繁花盛放",
+      "nameEn": "Lush Blooms",
+      "type": "Minor",
+      "cycleMinutes": 60,
+      "offsetMinutes": 14,
+      "tag": "Scrappy 升级必蹲",
+      "desc": "全图果篮与自然采集点产出大幅提升，刷柠檬、杏子、橄榄、仙人掌果最高效时机。",
+      "nextEvent": "收割者 (女王)"
+    },
+    {
+      "id": "evt-hidden-bunker",
+      "mapId": "the_spaceport",
+      "mapName": "太空港",
+      "nameZh": "隐藏地堡",
+      "nameEn": "Hidden Bunker",
+      "type": "Major",
+      "cycleMinutes": 60,
+      "offsetMinutes": 37,
+      "tag": "局内延长至 40 分钟",
+      "desc": "开启地下高阶科技掩体，对局时间延长至 40 分钟，高概率产出工业电池与稀有电子件。",
+      "nextEvent": "发射塔空投"
+    },
+    {
+      "id": "evt-night-raid",
+      "mapId": "buried_city",
+      "mapName": "埋葬之城",
+      "nameZh": "夜间奇袭",
+      "nameEn": "Night Raid",
+      "type": "Major",
+      "cycleMinutes": 60,
+      "offsetMinutes": 5,
+      "tag": "舱口关闭 · 高爆率",
+      "desc": "常规逃生舱口关闭且撤离点减少，但高价值箱子与蓝图爆率显著提高，注意室内伏击。",
+      "nextEvent": "残骸墓地"
+    },
+    {
+      "id": "evt-em-storm",
+      "mapId": "dam_battlegrounds",
+      "mapName": "大坝战场",
+      "nameZh": "电磁风暴",
+      "nameEn": "Electromagnetic Storm",
+      "type": "Major",
+      "cycleMinutes": 60,
+      "offsetMinutes": 49,
+      "tag": "能见度低 · 适合避战",
+      "desc": "强电磁干扰与雷暴覆盖地表，适合单人低噪音搜刮外围工业区与公寓楼。",
+      "nextEvent": "暴露储藏箱"
+    }
+  ]
+}
