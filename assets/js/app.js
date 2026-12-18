@@ -595,11 +595,6 @@ function syncNavActive() {
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.tab === state.activeTab);
   });
-  const hasInlineSearch = state.activeTab === 'home' || state.activeTab === 'loot';
-  const pcSearchBtn = document.getElementById('pc-nav-search-btn');
-  if (pcSearchBtn) {
-    pcSearchBtn.style.display = hasInlineSearch ? 'none' : 'inline-flex';
-  }
   const themeTextMap = {
     auto: { pc: '◐ 自动', mobile: '◐' },
     light: { pc: '☼ 浅色', mobile: '☼' },

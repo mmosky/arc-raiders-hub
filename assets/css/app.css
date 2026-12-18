@@ -977,7 +977,6 @@ button, .bento-card, .cards-grid-2 > *, .cards-grid-3 > *, .search-input { min-w
 .search-input-shell .link-btn { white-space: nowrap; }
 .hero-search-card { gap: 15px; margin-bottom: 18px; }
 .hero-search-card [data-icon] { width: 20px; }
-#pc-nav-search-btn { display: none; }
 .hero-search-card .search-input-shell { height: 55px; }
 .quick-links, .route-tips, .source-tags, .filter-options, .plan-summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .quick-links > button, .quick-links .seed-term { border-radius: 12px; background: var(--glass-control-bg); }
