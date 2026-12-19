@@ -25,6 +25,11 @@ for (const [name, edit] of Object.entries({
   'bad event': d => { d.eventSchedules[0].cycleMinutes = 0; },
   'unknown material': d => { Object.values(d.workshops[0].levels)[0].reqs[0].itemId = 'missing_material_id'; },
   'invalid bot XP': d => { d.bots[0].destroyXp = 'unknown'; },
+  'invalid loot XP': d => { d.bots[0].lootXp = -1; },
+  'missing loot XP': d => { delete d.bots[0].lootXp; },
+  'mismatched ARC photo': d => { d.bots[0].image = './assets/bots/' + d.bots[1].id + '.webp'; },
+  'unsafe ARC photo': d => { d.bots[0].image = './assets/bots/../../secret.webp'; },
+  'local photo outside ARC': d => { d.items[0].image = './assets/bots/' + d.items[0].id + '.webp'; },
 })) {
   test('reject ' + name, () => {
     const candidate = structuredClone(data);

@@ -8,7 +8,7 @@ import {
 const ui = {
   lootQuery: '', lootAction: 'all', lootRarity: 'all', lootSort: 'price-desc',
   lootLimit: 36, cmdOpen: false, cmdQuery: '', selectedItemId: null, trail: [],
-  planView: 'benches', onlyMissing: true, yieldSort: 'base',
+  planView: 'benches', onlyMissing: true, yieldSort: 'base', arcSort: 'threat',
 };
 let plan;
 let stockDirty = false;
@@ -53,6 +53,7 @@ const icons = {
   map: 'm3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
   tools: 'M14 6a5 5 0 0 0-1 6l-9 8a2 2 0 0 1-2-3l8-8a6 6 0 0 1 7-7l-4 4 4 4 4-4a6 6 0 0 1-8 7',
   arc: 'M3 17v-7l4-5h10l4 5v7l-4 3H7ZM7 11h10v4H7ZM12 5V2',
+  expand: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
   seed: 'M12 21v-7C5 14 3 10 3 6c6 0 9 3 9 8Zm0 2c0-8 3-12 9-12 0 6-3 10-9 10',
   list: 'm3 6 1.5 1.5L7 4m3 2h11M3 13l1.5 1.5L7 11m3 2h11M3 19h3m4 0h11',
@@ -488,24 +489,55 @@ function renderWorkshopView() {
   </section>${renderFooterBar()}`;
 }
 
+function renderArcPhoto(bot) {
+  const url = bot.image;
+  if (typeof url !== 'string') return '';
+  const local = /^\.\/assets\/bots\/(arc_[a-z0-9_]+)\.webp(?:\?v=[a-f0-9]{16})?$/.exec(url);
+  if (local?.[1] !== bot.id && !url.startsWith('https://cdn.arctracker.io/bots/')) return '';
+  return `<button type="button" class="arc-photo" data-arc-photo="${escapeHtml(bot.id)}"
+      aria-label="查看${escapeHtml(bot.nameZh)}大图" aria-haspopup="dialog">
+    <img src="${escapeHtml(url)}" loading="lazy" decoding="async" alt="${escapeHtml(bot.nameZh)}外观" referrerpolicy="no-referrer">
+    ${icon('expand', 20)}
+  </button>`;
+}
+
 function renderArcView() {
+  // Older offline data only carries destroyXp. Don't treat unknown loot XP as zero.
+  const hasXp = dataset.bots.every(b => Number.isSafeInteger(b.destroyXp) && Number.isSafeInteger(b.lootXp));
+  const total = b => b.destroyXp + b.lootXp;
+  const byXp = hasXp && ui.arcSort === 'xp';
+  const bots = byXp ? [...dataset.bots].sort((a, b) => total(b) - total(a)) : dataset.bots;
   return `<section aria-label="ARC 图鉴">
-    <div class="view-header"><h1 class="view-title">ARC 弱点与掉落</h1><span class="card-subtitle">点掉落物查看用途</span></div>
-    <div class="cards-grid-3">${dataset.bots.map(b => {
+    <div class="view-header">
+      <h1 class="view-title">ARC 弱点与掉落</h1>
+      ${hasXp ? `<div class="segmented" role="group" aria-label="图鉴排序">
+        ${choices('arc-sort', [['threat','按威胁'],['xp','按经验']], ui.arcSort)}
+      </div>` : ''}
+    </div>
+    <p class="plan-help">${byXp ? '按击毁一次和搜刮一次的经验合计排序。未计入耗时，实际经验以游戏内为准。' : '点图片放大，点掉落物查看用途。'}</p>
+    <div class="cards-grid-3">${bots.map(b => {
       const priority = id => Number(!findItem(id)?.allWorkshopReqs.length && !id.startsWith(b.id.replace(/^arc_(the_)?/, ''))) +
         dataset.bots.filter(bot => bot.dropIds.includes(id)).length;
       const ids = [...b.dropIds].sort((a, b) => priority(a) - priority(b));
       return `<article class="bento-card glass-l1 arc-card">
+        ${renderArcPhoto(b)}
         <div class="card-head">
           <h2 class="card-title">${escapeHtml(b.nameZh)} <small>${escapeHtml(b.nameEn)}</small></h2>
           <span class="badge-glass badge-${b.threatLevel === 'boss' ? 'keep' : b.threatLevel === 'high' ? 'sell' : 'salvage'}">${escapeHtml(b.threat)}</span>
         </div>
-        <strong>${escapeHtml(b.weakpoint)}</strong><p>${escapeHtml(b.tactic)}</p>
+        <strong>弱点　${escapeHtml(b.weakpoint)}</strong><p>${escapeHtml(b.tactic)}</p>
+        ${hasXp ? `<div class="arc-xp">
+          <span>击毁 ${b.destroyXp.toLocaleString('zh-CN')}</span><span>搜刮 ${b.lootXp.toLocaleString('zh-CN')}</span>
+          <b>合计 ${total(b).toLocaleString('zh-CN')} XP</b>
+        </div>` : ''}
         <div class="source-tags">${ids.slice(0, 3).map(id => materialLink(id, null, 'loot-tag')).join('')}
-          ${ids.length > 3 ? `<button class="link-btn" data-more-drops="${escapeHtml(b.id)}">+${ids.length - 3}</button>` : ''}
+          ${ids.length > 3 ? `<button class="link-btn" data-more-drops="${escapeHtml(b.id)}" aria-label="展开其余 ${ids.length - 3} 种掉落物">+${ids.length - 3}</button>` : ''}
         </div>
       </article>`;
     }).join('')}</div>
+    <dialog id="arc-viewer" aria-labelledby="arc-caption"></dialog>
+    <p class="arc-credits">图鉴资料来自 <a href="https://github.com/RaidTheory/arcraiders-data">RaidTheory</a> 和
+      <a href="https://arctracker.io/">ARCTracker</a> · 游戏画面 © Embark Studios AB</p>
   </section>${renderFooterBar()}`;
 }
 
@@ -717,7 +749,10 @@ function bindEvents() {
     if (e.target instanceof HTMLImageElement && e.target.matches('.item-icon-img')) e.target.classList.add('is-loaded');
   }, true);
   document.addEventListener('error', e => {
-    if (e.target instanceof HTMLImageElement && e.target.matches('.item-icon-img')) e.target.remove();
+    if (!(e.target instanceof HTMLImageElement)) return;
+    if (e.target.matches('.item-icon-img')) e.target.remove();
+    e.target.closest('.arc-photo')?.remove();
+    e.target.closest('#arc-viewer')?.close();
   }, true);
 
   document.addEventListener('focusin', e => {
@@ -778,6 +813,27 @@ function bindEvents() {
     if (data.yieldSort) {
       ui.yieldSort = data.yieldSort;
       updateLootListPartial();
+      return;
+    }
+    if (data.arcSort) {
+      ui.arcSort = data.arcSort;
+      renderApp();
+      document.querySelector('[data-arc-sort][aria-pressed="true"]').focus({ preventScroll: true });
+      return;
+    }
+    if (data.arcPhoto) {
+      const bot = dataset.bots.find(b => b.id === data.arcPhoto);
+      const viewer = document.getElementById('arc-viewer');
+      viewer.innerHTML = `<figure>
+        <img src="${escapeHtml(bot.image)}" alt="${escapeHtml(bot.nameZh)}外观" referrerpolicy="no-referrer">
+        <figcaption id="arc-caption"><strong>${escapeHtml(bot.nameZh)}</strong>弱点　${escapeHtml(bot.weakpoint)}</figcaption>
+        <button type="button" data-close-photo aria-label="关闭大图">${icon('close', 22)}</button>
+      </figure>`;
+      viewer.showModal();
+      return;
+    }
+    if (data.closePhoto !== undefined || e.target.id === 'arc-viewer') {
+      document.getElementById('arc-viewer').close();
       return;
     }
     if (data.planView) {
@@ -928,7 +984,7 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (isComposing || e.isComposing) return;
+    if (isComposing || e.isComposing || document.getElementById('arc-viewer')?.open) return;
     if (e.key === 'Enter' && e.target.matches('[data-stock]')) {
       e.target.blur();
       return;

@@ -353,6 +353,11 @@ def main():
 
         # 解析 ARC 敌人 bots.json
         bots_raw = load_json_file(tmp_dir / "bots.json")
+        portraits = {
+            p.stem: f"./assets/bots/{p.name}"
+            for p in (ROOT / "assets" / "bots").glob("arc_*.webp")
+            if p.is_file() and not p.is_symlink()
+        }
         bots = []
         for b in bots_raw:
             bid = b.get("id")
@@ -372,8 +377,9 @@ def main():
                     "drops": [item_name(did) for did in b.get("drops", [])],
                     "dropIds": b.get("drops", []),
                     "tactic": bov.get("tacticZh") or b.get("description") or "优先瞄准亮黄色弱点部位输出。",
-                    "image": b.get("image") or "",
-                    "destroyXp": b.get("destroyXp") or 0,
+                    "image": portraits.get(bid) or b.get("image") or "",
+                    "destroyXp": b["destroyXp"],
+                    "lootXp": b["lootXp"],
                 }
             )
 

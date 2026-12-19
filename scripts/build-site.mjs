@@ -10,16 +10,29 @@ const files = [
   'index.html', 'robots.txt', 'sitemap.xml', 'assets/favicon.svg',
   'assets/css/app.css', 'assets/css/liquid-glass.css',
   'assets/js/app.js', 'assets/js/store.js',
-  'data/game-data.js', 'data/generated-data.json',
+  'data/game-data.js', 'assets/bots/LICENSE.txt',
 ];
 
-function readSource(name) {
+function sourcePath(name) {
   const path = resolve(root, name);
   if (realpathSync(path) !== path || !lstatSync(path).isFile()) throw new Error('Unexpected source: ' + name);
-  if (name === 'data/generated-data.json') validate(readData(path));
-  return readFileSync(path);
+  return path;
 }
+const readSource = name => readFileSync(sourcePath(name));
+const version = body => createHash('sha256').update(body).digest('hex').slice(0, 16);
 const outputs = new Map(files.map(name => [name, readSource(name)]));
+
+// Only copy portraits named for a validated ARC, with independent cache versions.
+const data = readData(sourcePath('data/generated-data.json'));
+validate(data);
+for (const bot of data.bots) {
+  if (!bot.image?.startsWith('./')) continue;
+  const name = 'assets/bots/' + bot.id + '.webp';
+  const image = readSource(name);
+  outputs.set(name, image);
+  bot.image = './' + name + '?v=' + version(image);
+}
+outputs.set('data/generated-data.json', JSON.stringify(data));
 
 // The theme must run before first paint. Pin only this exact script in the CSP.
 let html = outputs.get('index.html').toString().replace(/\r\n?/g, '\n');
@@ -66,8 +79,7 @@ outputs.set('assets/js/app.js', app);
 for (const name of ['data/generated-data.json', 'assets/js/app.js', 'assets/favicon.svg']) {
   const reference = './' + name;
   if (!html.includes(reference)) throw new Error('Missing reference to ' + name);
-  const digest = createHash('sha256').update(outputs.get(name)).digest('hex').slice(0, 16);
-  html = html.replaceAll(reference, reference + '?v=' + digest);
+  html = html.replaceAll(reference, reference + '?v=' + version(outputs.get(name)));
 }
 outputs.set('index.html', html);
 

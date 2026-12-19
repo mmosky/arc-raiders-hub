@@ -15,6 +15,7 @@ export function readData(path) {
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const reserved = new Set(['constructor', '__proto__', 'prototype']);
 const image = /^https:\/\/cdn\.arctracker\.io\/(?:[a-zA-Z0-9_-]+\/)+[a-zA-Z0-9_-]+\.(?:png|webp|jpe?g|avif)$/;
+const portrait = /^\.\/assets\/bots\/(arc_[a-z0-9_]+)\.webp(?:\?v=[a-f0-9]{16})?$/;
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const positive = n => count(n) && n > 0;
 const action = a => ['sell', 'keep', 'salvage'].includes(a);
@@ -45,8 +46,10 @@ export function validate(data, previous) {
         && !ids[key].has(row.id), key + ' id');
       ids[key].add(row.id);
       check(typeof row.nameZh === 'string' && row.nameZh.trim(), key + ' name');
-      if ('image' in row) check(typeof row.image === 'string'
-        && (!row.image || image.test(row.image)), key + ' image');
+      if ('image' in row) {
+        check(typeof row.image === 'string' && (!row.image || image.test(row.image)
+          || (key === 'bots' && portrait.exec(row.image)?.[1] === row.id)), key + ' image');
+      }
     }
     if (previous) {
       // Reject large deletions or rewrites even if the total count stays constant.
@@ -95,7 +98,7 @@ export function validate(data, previous) {
       && Array.isArray(f.items) && f.items.every(id => ids.items.has(id))), 'map items');
   }
   for (const b of data.bots) {
-    check(count(b.destroyXp) && ['normal', 'high', 'boss'].includes(b.threatLevel), 'bot');
+    check(count(b.destroyXp) && count(b.lootXp) && ['normal', 'high', 'boss'].includes(b.threatLevel), 'bot');
     check(Array.isArray(b.dropIds) && b.dropIds.every(id => ids.items.has(id)), 'bot drops');
   }
   for (const e of data.eventSchedules) {

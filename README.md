@@ -9,10 +9,13 @@
 - **升工作台**　先按游戏里的进度选当前等级，没建的选“未建”。填已有数量，或用加减按钮记库存。标星后，首页只显示这一台下一级还缺的材料。
 - **出发清单**　汇总所有工作台下一级的材料，共用材料合并计算。每台单独显示是否够用。校准等级不改库存，点“记录升级并扣除材料”才会扣掉这次用的数量。
 - **查去处**　从地图上的地点和 ARC 掉落可以进入物资详情。地图事件按预设周期估算，具体时间以游戏内为准。
+- **认 ARC**　点图鉴里的图片看大图和弱点。切到「按经验」，可比较击毁一次、搜刮一次的经验合计。排序未考虑战斗和赶路耗时。
 
 ## 数据与保存
 
 物资、任务、工作台和掉落数据来自 [RaidTheory/arcraiders-data](https://github.com/RaidTheory/arcraiders-data)。同步脚本会合并 `data/cn-overrides.json` 中的中文名称、搜寻建议和打法。不同游戏版本可能有差异。物资详情列出后续各级的总需求，任务单独列出，不自动判断任务是否完成。
+
+ARC 图片和经验值来自 [RaidTheory 的 ARC 数据](https://github.com/RaidTheory/arcraiders-data/blob/main/bots.json)和 [ARCTracker](https://arctracker.io/)。图鉴将[上游图片](https://github.com/RaidTheory/arcraiders-data/tree/main/images/bots)以 WebP 格式保存在 `assets/bots/`，文件名与 ARC 的 ID 对应。游戏画面版权归 Embark Studios AB 所有。参见[数据仓库许可证](assets/bots/LICENSE.txt)。
 
 工作台等级、库存和显示偏好保存在当前浏览器的 `localStorage` 中，不会同步到其他设备。浏览器允许缓存时，如果更新数据失败，会尝试读取上一次加载成功的物资表。清除网站数据会重置这些记录。
 

@@ -5,14 +5,19 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { validate } from '../scripts/validate-data.mjs';
 
 test('build preloads data independently of the application and embeds styles in order', t => {
   const root = mkdtempSync(join(tmpdir(), 'site-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  const catalog = JSON.parse(readFileSync(new URL('../data/generated-data.json', import.meta.url)));
+  validate(catalog);
+  const portraits = catalog.bots.filter(b => b.image?.startsWith('./assets/bots/'));
   for (const path of [
     'scripts/build-site.mjs', 'scripts/validate-data.mjs', 'edgeone.json', 'index.html', 'robots.txt', 'sitemap.xml',
     'assets/favicon.svg', 'assets/css/liquid-glass.css', 'assets/css/app.css', 'assets/js/app.js',
     'assets/js/store.js', 'data/game-data.js', 'data/generated-data.json',
+    'assets/bots/LICENSE.txt', ...portraits.map(b => 'assets/bots/' + b.id + '.webp'),
   ]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     copyFileSync(new URL('../' + path, import.meta.url), join(root, path));
@@ -23,8 +28,17 @@ test('build preloads data independently of the application and embeds styles in 
     return read('dist/index.html');
   };
   const address = path => './' + path + '?v=' +
-    createHash('sha256').update(read('dist/' + path)).digest('hex').slice(0, 16);
+    createHash('sha256').update(readFileSync(join(root, 'dist', path))).digest('hex').slice(0, 16);
   const html = build();
+  const built = JSON.parse(read('dist/data/generated-data.json'));
+  validate(built, catalog);
+  assert.ok(portraits.length);
+  for (const bot of portraits) {
+    const path = 'assets/bots/' + bot.id + '.webp';
+    assert.equal(built.bots.find(b => b.id === bot.id).image, address(path));
+    assert.equal(readFileSync(join(root, 'dist', path)).toString('ascii', 8, 12), 'WEBP');
+  }
+  assert.doesNotMatch(html, /assets\/bots\//);
   const head = html.split('</head>')[0];
   const data = address('data/generated-data.json');
   const app = address('assets/js/app.js');
