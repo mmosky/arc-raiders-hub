@@ -16,7 +16,7 @@ test('build preloads data independently of the application and embeds styles in 
   for (const path of [
     'scripts/build-site.mjs', 'scripts/validate-data.mjs', 'edgeone.json', 'index.html', 'robots.txt', 'sitemap.xml',
     'assets/favicon.svg', 'assets/css/liquid-glass.css', 'assets/css/app.css', 'assets/js/app.js',
-    'assets/js/store.js', 'data/game-data.js', 'data/generated-data.json',
+    'assets/js/store.js', 'assets/js/events.js', 'data/game-data.js', 'data/generated-data.json',
     'assets/bots/LICENSE.txt', ...portraits.map(b => 'assets/bots/' + b.id + '.webp'),
   ]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });

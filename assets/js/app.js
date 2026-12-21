@@ -4,6 +4,10 @@ import {
   cycleTheme, getResolvedTheme, togglePerfMode, setWorkshopLevel, finishUpgrade,
   setItemCount, toggleEventAlert, getEffectiveDecision, getPlan, findItem, sourcesFor, resolveExamples,
 } from './store.js';
+import { calendarWindow, queryCalendar } from './events.js';
+
+const officialWiki = 'https://arc.qq.com/act/a20261201tools/index.html';
+const officialLink = text => `<a class="official-link" href="${officialWiki}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
 
 const ui = {
   lootQuery: '', lootAction: 'all', lootRarity: 'all', lootSort: 'price-desc',
@@ -36,17 +40,6 @@ function formatPrice(n) {
   return `${Number(n || 0).toLocaleString('zh-CN')} 币`;
 }
 
-function getEventCountdown(evt) {
-  const nowSec = Math.floor(Date.now() / 1000);
-  const cycleSec = evt.cycleMinutes * 60;
-  const elapsed = (nowSec + evt.offsetMinutes * 60) % cycleSec;
-  const remaining = cycleSec - elapsed;
-  const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
-  const ss = String(remaining % 60).padStart(2, '0');
-  const pct = Math.max(4, Math.min(100, Math.round((remaining / cycleSec) * 100)));
-  return { text: `${mm}:${ss}`, pct };
-}
-
 const icons = {
   home: 'M3 10 12 3l9 7v10h-6v-7H9v7H3Z',
   box: 'm3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7 5l9 5',
@@ -77,7 +70,7 @@ function icon(name, size = 18) {
 function renderItemIcon(item) {
   const allowed = typeof item.image === 'string' && item.image.startsWith('https://cdn.arctracker.io/');
   const img = allowed ? `<img class="item-icon-img" src="${escapeHtml(item.image)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" fetchpriority="low">` : '';
-  return `<span class="item-icon-slot rarity-${item.rarity}" aria-hidden="true">${img}<span>${escapeHtml(item.nameZh.slice(0, 1))}</span></span>`;
+  return `<span class="item-icon-slot rarity-${item.rarity}" aria-hidden="true">${img}<span>${escapeHtml(item.nameZh.replace(/^“/, '').slice(0, 1))}</span></span>`;
 }
 
 function materialLink(id, label, className = 'text-link') {
@@ -111,7 +104,7 @@ const aliases = {
 };
 const normalized = value => value.toLowerCase().replace(/[“”\s·]/g, '');
 function matchRank(item, q) {
-  const names = [normalized(item.nameZh), normalized(item.nameEn)];
+  const names = [item.nameZh, item.nameEn, ...(item.aliases || [])].map(normalized);
   if (names.includes(q)) return 0;
   if (names.some(n => n.includes(q)) || aliases[item.id]?.includes(q)) return 1;
   const terms = [item.category, item.tip, ...item.areas,
@@ -143,7 +136,7 @@ function targetFor(query) {
   const q = normalized(query);
   if (!q) return null;
   if (['种子', '跑种子', '刷种子', 'seed', 'seeds'].includes(q)) return findItem('assorted_seeds');
-  return dataset.items.find(i => sourcesFor(i.id).length && [normalized(i.nameZh), normalized(i.nameEn)].includes(q));
+  return dataset.items.find(i => sourcesFor(i.id).length && [i.nameZh, i.nameEn, ...(i.aliases || [])].some(n => normalized(n) === q));
 }
 
 function usefulPart(item) {
@@ -172,7 +165,7 @@ function renderFooterBar() {
   return `<footer class="footer-status glass-l1">
     <span>ARCRUN.NET　${dataset.items.length} 件物资 · ${dataset.workshops.length} 个工作台 · ${dataset.maps.length} 张地图 · ${dataset.bots.length} 种 ARC</span>
     <span>${dataset.offline ? '离线数据' : '数据更新'}　${escapeHtml(dataset.meta.generatedAt)}
-    ${renderInfoTip('物资、工作台和任务数据来自 RaidTheory/arcraiders-data。不同版本可能有差异，请以游戏内显示为准。', 'align-right align-top')}</span>
+    ${renderInfoTip('基础数据来自 RaidTheory/arcraiders-data，国服工作台升级和部分物资数值已按官方百科核对。不同版本以游戏内为准。', 'align-right align-top')}</span>
   </footer>`;
 }
 
@@ -250,30 +243,7 @@ function renderHomeView() {
       <div class="card-head"><h2 class="card-title">常用物资</h2><button class="link-btn" data-goto-tab="loot">查全部</button></div>
       <div class="item-list">${featured.map(i => renderItemRow(i)).join('')}</div>
     </article>
-    <div class="bento-card glass-l1 col-12">
-      <div class="card-head">
-        <div class="card-title-wrap"><h2 class="card-title">地图事件</h2>
-          <span class="card-subtitle">轮换时间为估算</span>
-        </div>
-        <button type="button" class="link-btn" data-goto-tab="maps">看地图</button>
-      </div>
-      <div class="event-grid">
-        ${dataset.eventSchedules.map(evt => {
-          const cd = getEventCountdown(evt);
-          const marked = state.alertEvents.includes(evt.id);
-          return `<div class="event-tile">
-            <div class="event-top">
-              <div><span class="card-subtitle">${escapeHtml(evt.mapName)}</span>
-                <div class="event-name">${escapeHtml(evt.nameZh)}</div></div>
-              <span class="event-timer num-tabular" data-evt-timer="${escapeHtml(evt.id)}">${cd.text}</span>
-            </div>
-            <div class="event-progress-track"><div class="event-progress-fill" data-evt-bar="${escapeHtml(evt.id)}" style="width:${cd.pct}%"></div></div>
-            <div class="event-meta-row"><span>${escapeHtml(evt.tag)}</span>
-              <button class="link-btn" data-toggle-alert="${escapeHtml(evt.id)}" aria-pressed="${marked}">${marked ? '已关注' : '关注'}</button></div>
-          </div>`;
-        }).join('')}
-      </div>
-    </div>
+    ${renderEventPanel()}
     ${renderHomeMapLinks()}
   </section>${renderFooterBar()}`;
 }
@@ -368,8 +338,9 @@ function renderMapsView() {
   return `<section aria-label="战术地图">
     <div class="view-header"><h1 class="view-title">去哪里搜</h1>
       <span class="card-subtitle">地点供参考，事件以游戏内为准</span></div>
+    ${renderEventPanel()}
     <div class="cards-grid-2">${dataset.maps.map(m => {
-      const evt = dataset.eventSchedules.find(e => e.mapId === m.id);
+      const evt = (dataset.eventTips || dataset.eventSchedules || []).find(e => e.mapId === m.id);
       return `<article class="bento-card glass-l1 map-card" id="map-${escapeHtml(m.id)}">
         <div class="card-head">
           <h2 class="card-title">${icon('pin')}${escapeHtml(m.nameZh)}</h2>
@@ -427,7 +398,7 @@ function renderBench({ws, level, reqs}) {
   const ready = rows.filter(r => !r.missing).length;
   const canUpgrade = ready === rows.length && rows.length > 0;
   const levels = Array.from({length: ws.maxLevel + 1}, (_, n) => n).filter(n => n || ws.levels[1]);
-  const target = level ? `升到 ${level + 1} 级` : '建造';
+  const target = level ? `升到 ${level + 1} 级` : '建造参考';
   return `<article class="bento-card glass-l1 bench ${pinned ? 'pinned' : ''}" data-bench="${id}">
     <div class="card-head">
       <div class="bench-title">
@@ -485,6 +456,7 @@ function renderWorkshopView() {
       <button class="link-btn" data-examples="clear">清除示例</button><button class="link-btn" data-examples="keep">保留</button></div>` : ''}
     <p class="plan-help">${list ? '合并每个工作台下一级所需的材料，同一份库存只算一次。' :
       '选等级，填库存。标星后，首页只看这台。'}点物资查来源。</p>
+    ${dataset.workshops.every(ws => ws.cnUpgrades) ? `<p class="cn-note">2–5 级升级材料已按${officialLink('国服百科')}核对。未建造时显示的材料仅供参考。</p>` : ''}
     ${list ? renderPlanList() : `<div class="cards-grid-2 benches">${plan.benches.map(renderBench).join('')}</div>`}
   </section>${renderFooterBar()}`;
 }
@@ -562,7 +534,7 @@ function renderOrigin(item) {
   const craft = item.craftBenches.map(id => dataset.workshops.find(w => w.id === id)?.nameZh ||
     (id === 'in_raid' ? '局内' : '基础工作台')).join(' / ');
   const level = item.craftLevel ? ` ${item.craftLevel} 级` : '';
-  const recipe = Object.keys(item.recipe).length ? `<div>制作${item.craftQuantity > 1 ? ' ×' + item.craftQuantity : ''} · ${escapeHtml(craft)}${level}<br>${partsHtml(item.recipe)}</div>` : '';
+  const recipe = Object.keys(item.recipe).length ? `<div>制作参考${item.craftQuantity > 1 ? ' ×' + item.craftQuantity : ''} · ${escapeHtml(craft)}${level}<br>${partsHtml(item.recipe)}</div>` : '';
   const from = [locations.join('、') || (bots.length ? '' : item.areas.join('、')), bots.length ? '击毁' + bots.join('、') : ''].filter(Boolean);
   const sources = sourceLink(item);
   if (!from.length && !recipe && !sources) return '';
@@ -607,6 +579,7 @@ function renderDetailDrawer() {
       <div><span>回基地拆</span><span>${partsHtml(item.recyclesInto)}</span></div>
       <div><span>局内拆</span><span>${partsHtml(item.salvagesInto)}</span></div>
     </div>` : ''}
+    ${item.cnPrice || item.cnWeight ? `<div class="card-subtitle">${[item.cnPrice && '售价', item.cnWeight && '重量'].filter(Boolean).join('、')}已按${officialLink('国服百科')}核对 · ${escapeHtml(dataset.meta.cnOverlayVersion)}</div>` : ''}
     <div class="prices">
       <div><span>直接卖</span><b>${formatPrice(item.price)}</b></div>
       <div><span>基地拆解估价</span><b>${recycle ? formatPrice(item.recycleValue) : '不能拆'}</b></div>
@@ -642,23 +615,112 @@ function syncNavActive() {
   });
 }
 
+const calendar = { entries: [], view: 'active', loading: false, failed: false, loadedAt: 0 };
+const beijing = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const eventTime = t => beijing.format(t);
+const eventMap = e => dataset.maps.find(m => m.id === e.mapId)?.nameZh || '';
+// Keep follows saved under the previous event names.
+const followId = e => (dataset.eventTips || dataset.eventSchedules || []).find(t => t.nameZh === e.nameZh)?.id || e.id;
+
+function countdown(until, now) {
+  const sec = Math.max(0, Math.ceil((until - now) / 1000));
+  return [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60]
+    .map(n => String(n).padStart(2, '0')).slice(sec < 3600 ? 1 : 0).join(':');
+}
+
+function renderEventPanel() {
+  return `<section id="cn-events" class="bento-card glass-l1 col-12" aria-label="国服地图事件">${eventContent()}</section>`;
+}
+
+function eventContent() {
+  const now = Date.now();
+  const { active, next, upcoming } = calendarWindow(calendar.entries, now);
+  const available = active.length || upcoming.length;
+  const status = calendar.failed ? '暂时无法获取排期，可前往官方日历查看。' :
+    !available && calendar.loadedAt ? '排期已过期，请刷新。' :
+    available ? `北京时间 · ${eventTime(calendar.loadedAt).slice(-5)} 查询` : '从官网查询当前和后续场次';
+  const head = `<div class="card-head">
+    <div><h2 class="card-title">国服地图事件</h2>
+      <div class="card-subtitle" role="status">${calendar.loading ? '正在查询国服日历…' : status}</div>
+    </div>
+    <div class="calendar-actions">${officialLink('官方日历')}
+      <button class="link-btn" data-query-events ${calendar.loading ? 'disabled' : ''}>${available ? '刷新' : '查询排期'}</button>
+    </div>
+  </div>`;
+  if (!available) return head;
+  const groups = [['active', '进行中 ' + active.length], ['next', '下一轮 ' + next.length], ['all', '后续排期']];
+  const rows = calendar.view === 'active' ? active : calendar.view === 'next' ? next : upcoming;
+  const list = calendar.view === 'all';
+  return head + `<div class="segmented" role="group" aria-label="国服场次">${choices('event-view', groups, calendar.view)}</div>
+    <div class="${list ? 'calendar-list' : 'event-grid'}">${rows.map(e => {
+      const current = now >= e.startTime;
+      const id = followId(e);
+      const marked = state.alertEvents.includes(id);
+      const time = eventTime(e.startTime) + '–' + eventTime(e.endTime).slice(-5);
+      const follow = `<button class="link-btn" data-toggle-alert="${escapeHtml(id)}" aria-pressed="${marked}">${marked ? '已关注' : '关注'}</button>`;
+      if (list) return `<div><time>${time}</time><span>${escapeHtml(eventMap(e))}</span><strong>${escapeHtml(e.nameZh)}</strong>${follow}</div>`;
+      const until = current ? e.endTime : e.startTime;
+      return `<div class="event-tile">
+        <div class="event-top">
+          <div><span class="card-subtitle">${escapeHtml(eventMap(e))}</span>
+            <div class="event-name">${escapeHtml(e.nameZh)}</div></div>
+          <div class="event-clock"><span class="card-subtitle">距${current ? '结束' : '开始'}</span>
+            <div class="event-timer num-tabular" data-countdown="${until}">${countdown(until, now)}</div></div>
+        </div>
+        <div class="event-meta-row"><time>${time}</time>${follow}</div>
+      </div>`;
+    }).join('') || '<span class="card-subtitle">暂无场次</span>'}</div>`;
+}
+
+function updateEventPanel() {
+  const panel = document.getElementById('cn-events');
+  if (panel) panel.innerHTML = eventContent();
+}
+
+async function loadCalendar() {
+  if (calendar.loading) return;
+  calendar.loading = true;
+  updateEventPanel();
+  try {
+    calendar.entries = await queryCalendar();
+    calendar.loadedAt = Date.now();
+    calendar.failed = false;
+    calendar.view = calendarWindow(calendar.entries, calendar.loadedAt).active.length ? 'active' : 'next';
+  } catch {
+    calendar.entries = [];
+    calendar.failed = true;
+  } finally {
+    calendar.loading = false;
+    updateEventPanel();
+  }
+}
+
 function startEventTick() {
+  let previous = Date.now();
   setInterval(() => {
-    for (const evt of dataset.eventSchedules) {
-      const cd = getEventCountdown(evt);
-      if (cd.pct === 100 && cd.text.endsWith(':00') && state.alertEvents.includes(evt.id)) {
-        showToast(evt.mapName + ' · ' + evt.nameZh + ' 预计轮换，请看游戏内地图');
-      }
-      document.querySelectorAll(`[data-evt-timer="${evt.id}"]`).forEach((el) => {
-        el.textContent = cd.text;
-      });
-      document.querySelectorAll(`[data-evt-bar="${evt.id}"]`).forEach((el) => {
-        el.style.width = `${cd.pct}%`;
+    const now = Date.now();
+    const since = Math.max(previous, calendar.loadedAt);
+    previous = now;
+    if (!calendar.entries.length) return;
+    if (now < calendar.loadedAt || calendar.entries.every(e => e.endTime <= now)) {
+      calendar.entries = [];
+      updateEventPanel();
+      return;
+    }
+    const changed = time => time > since && time <= now;
+    if (calendar.entries.some(e => changed(e.startTime) || changed(e.endTime))) {
+      const alerts = calendar.entries.filter(e => changed(e.startTime) && e.endTime > now && state.alertEvents.includes(followId(e)));
+      if (alerts.length) showToast(alerts.map(e => eventMap(e) + ' · ' + e.nameZh).join('、') + ' 已开始');
+      updateEventPanel();
+    } else {
+      document.querySelectorAll('[data-countdown]').forEach(el => {
+        el.textContent = countdown(Number(el.dataset.countdown), now);
       });
     }
   }, 1000);
 }
-
 
 function renderApp() {
   stockDirty = false;
@@ -944,10 +1006,21 @@ function bindEvents() {
       updateLootListPartial();
       return;
     }
+    if (data.queryEvents !== undefined) loadCalendar();
+    if (data.eventView) {
+      calendar.view = data.eventView;
+      updateEventPanel();
+      document.querySelector('[data-event-view][aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
     if (data.toggleAlert) {
       const enabled = toggleEventAlert(data.toggleAlert);
-      renderApp();
-      showToast(enabled ? '已关注，轮换时在本页提示' : '已取消关注');
+      document.querySelectorAll('[data-toggle-alert]').forEach(btn => {
+        if (btn.dataset.toggleAlert === data.toggleAlert) {
+          btn.setAttribute('aria-pressed', String(enabled));
+          btn.textContent = enabled ? '已关注' : '关注';
+        }
+      });
+      showToast(enabled ? '已关注，排期有效期间在本页提示开场' : '已取消关注');
     }
   });
   // 完整兼容中文输入法（微信输入法 / 搜狗 / macOS / Windows / 移动端 IME）

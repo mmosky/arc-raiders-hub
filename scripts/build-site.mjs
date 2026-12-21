@@ -9,7 +9,7 @@ const out = join(root, 'dist');
 const files = [
   'index.html', 'robots.txt', 'sitemap.xml', 'assets/favicon.svg',
   'assets/css/app.css', 'assets/css/liquid-glass.css',
-  'assets/js/app.js', 'assets/js/store.js',
+  'assets/js/app.js', 'assets/js/store.js', 'assets/js/events.js',
   'data/game-data.js', 'assets/bots/LICENSE.txt',
 ];
 
@@ -53,11 +53,12 @@ for (const name of ['assets/css/liquid-glass.css', 'assets/css/app.css']) {
   html = html.replace(link, () => '<style>\n' + css + '</style>');
   outputs.delete(name);
 }
-// Only the two local, dependency-free modules with named exports are inlined.
+// Only local, dependency-free modules with named exports are inlined.
 // Keep module scope and fail the build if the import structure changes.
 const dependencies = new Map([
   ['../../data/game-data.js', 'data/game-data.js'],
   ['./store.js', 'assets/js/store.js'],
+  ['./events.js', 'assets/js/events.js'],
 ]);
 const app = outputs.get('assets/js/app.js').toString().replace(
   /^import \{([\w,\s]+)\} from '([^']+)';$/gm, (_, names, specifier) => {

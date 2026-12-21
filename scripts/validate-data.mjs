@@ -36,10 +36,10 @@ function checkValues(value) {
 export function validate(data, previous) {
   checkValues(data);
   const ids = {};
-  for (const key of ['items', 'maps', 'bots', 'workshops', 'eventSchedules']) {
+  for (const key of ['items', 'maps', 'bots', 'workshops', 'eventTips']) {
     const rows = data[key];
     check(Array.isArray(rows) && rows.length > 0, key);
-    if (key !== 'eventSchedules') check(data.meta.stats[key] === rows.length, key + ' stats');
+    if (key !== 'eventTips') check(data.meta.stats[key] === rows.length, key + ' stats');
     ids[key] = new Set();
     for (const row of rows) {
       check(typeof row.id === 'string' && idPattern.test(row.id) && !reserved.has(row.id)
@@ -53,7 +53,7 @@ export function validate(data, previous) {
     }
     if (previous) {
       // Reject large deletions or rewrites even if the total count stays constant.
-      const before = previous[key];
+      const before = key === 'eventTips' ? previous.eventTips ?? previous.eventSchedules : previous[key];
       const kept = before.filter(row => ids[key].has(row.id)).length;
       check(kept >= before.length * 0.9 && rows.length <= Math.ceil(before.length * 1.25),
         key + ' changed substantially, review manually');
@@ -70,6 +70,7 @@ export function validate(data, previous) {
       ids.workshops.has(id) || ['in_raid', 'workbench'].includes(id)), 'craft bench');
     check(Array.isArray(item.areas) && item.areas.every(area => typeof area === 'string'), 'loot areas');
     check(typeof item.nameEn === 'string' && typeof item.category === 'string' && typeof item.tip === 'string', 'search fields');
+    if ('aliases' in item) check(Array.isArray(item.aliases) && item.aliases.every(a => typeof a === 'string' && a.trim()), 'aliases');
     for (const field of ['recyclesInto', 'salvagesInto', 'recipe']) {
       const parts = item[field];
       check(parts && typeof parts === 'object' && !Array.isArray(parts), field);
@@ -84,13 +85,24 @@ export function validate(data, previous) {
         && typeof r.workshopName === 'string', 'item workshop');
     }
   }
+  const byId = new Map(data.items.map(item => [item.id, item]));
+  const requirements = new Map(data.items.map(i => [i.id, []]));
   for (const w of data.workshops) {
-    check(count(w.maxLevel) && w.maxLevel > 0 && Object.keys(w.levels).length, 'workshop');
+    check(positive(w.maxLevel) && Object.keys(w.levels).length, 'workshop');
+    check(Object.keys(w.levels).length === w.maxLevel - (w.levels[1] ? 0 : 1), 'missing workshop level');
     for (const [level, plan] of Object.entries(w.levels)) {
       check(/^[1-9]\d*$/.test(level) && Number(level) <= w.maxLevel && Array.isArray(plan.reqs), 'level');
       check(plan.reqs.length && new Set(plan.reqs.map(r => r.itemId)).size === plan.reqs.length, 'duplicate material');
-      for (const r of plan.reqs) check(ids.items.has(r.itemId) && positive(r.qty), 'material');
+      for (const r of plan.reqs) {
+        check(ids.items.has(r.itemId) && positive(r.qty) && r.name === byId.get(r.itemId).nameZh, 'material');
+        requirements.get(r.itemId).push({ workshopId: w.id, workshopName: w.nameZh, targetLevel: Number(level), qty: r.qty });
+      }
     }
+  }
+  for (const item of data.items) {
+    check(isDeepStrictEqual(item.allWorkshopReqs, requirements.get(item.id)), 'workshop reverse lookup');
+    const resale = Object.entries(item.recyclesInto).reduce((v, [id, qty]) => v + byId.get(id).price * qty, 0);
+    check(item.recycleValue === resale, 'recycle value');
   }
   for (const m of data.maps) {
     check(count(m.unlockRuns) && /^#[\da-f]{6}$/i.test(m.accent), 'map');
@@ -101,9 +113,8 @@ export function validate(data, previous) {
     check(count(b.destroyXp) && count(b.lootXp) && ['normal', 'high', 'boss'].includes(b.threatLevel), 'bot');
     check(Array.isArray(b.dropIds) && b.dropIds.every(id => ids.items.has(id)), 'bot drops');
   }
-  for (const e of data.eventSchedules) {
-    check(ids.maps.has(e.mapId) && count(e.cycleMinutes) && e.cycleMinutes > 0
-      && Number.isSafeInteger(e.offsetMinutes), 'event');
+  for (const e of data.eventTips) {
+    check(ids.maps.has(e.mapId) && typeof e.desc === 'string' && e.desc.trim(), 'event tip');
   }
 }
 

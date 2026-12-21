@@ -4,7 +4,7 @@
 
 架构：
 1. 上游底表：从 RaidTheory/arcraiders-data（国际服开源全量 JSON，自带官方 zh-CN）下载最新快照
-2. 国服覆盖层：合并 data/cn-overrides.json（国服官方译名、避坑点评、版本可见性、国服事件轮换）
+2. 国服覆盖层：合并 data/cn-overrides.json（国服译名、价格、重量、工坊升级用量与地图提示）
 3. 自动决策引擎：交叉遍历所有工坊升级表 + 任务需求 + 基地拆解估值 vs 直接售价，自动计算留/卖/拆结论
 4. 输出产物：data/generated-data.json（直接供前端零构建加载）
 """
@@ -131,6 +131,7 @@ def load_json_file(path: Path):
 def main():
     overrides = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
     item_overrides = overrides.get("items", {})
+    upgrades = overrides["workshopUpgrades"]
     map_overrides = overrides.get("maps", {})
     bot_overrides = overrides.get("bots", {})
 
@@ -150,6 +151,8 @@ def main():
 
         if not raw_items:
             raise ValueError("物资数据为空")
+        if item_overrides.keys() - raw_items.keys():
+            raise ValueError("国服物品修正缺少对应的基础物品，请核对 ID")
 
         def item_name(item_id):
             return item_overrides.get(item_id, {}).get("nameZh") or pick_zh(
@@ -169,7 +172,21 @@ def main():
                 ws_name_zh = pick_zh(ws.get("name"), ws_id)
                 ws_name_en = pick_en(ws.get("name"), ws_id)
                 levels_dict = {}
-                for lv in ws.get("levels", []):
+                levels = ws.get("levels", [])
+                max_level = ws.get("maxLevel")
+                if ws_id in upgrades:
+                    # 国服百科从已建好的 1 级开始。保留原有的未建造清单，单独标明来源。
+                    plans = upgrades[ws_id]
+                    max_level = max(map(int, plans))
+                    levels = [lv for lv in levels if lv.get("level") == 1]
+                    for target in range(2, max_level + 1):
+                        materials = plans[str(target)]
+                        if not materials or any(type(q) is not int or q <= 0 for q in materials.values()):
+                            raise ValueError("国服工坊升级材料无效")
+                        levels.append({"level": target, "requirementItemIds": [
+                            {"itemId": iid, "quantity": qty} for iid, qty in materials.items()
+                        ]})
+                for lv in levels:
                     lv_num = lv.get("level")
                     reqs = lv.get("requirementItemIds") or []
                     if not lv_num or not reqs:
@@ -202,10 +219,14 @@ def main():
                             "id": ws_id,
                             "nameZh": ws_name_zh,
                             "nameEn": ws_name_en,
-                            "maxLevel": int(ws.get("maxLevel") or max(int(k) for k in levels_dict.keys())),
+                            "maxLevel": int(max_level or max(int(k) for k in levels_dict.keys())),
+                            "cnUpgrades": ws_id in upgrades,
                             "levels": levels_dict,
                         }
                     )
+
+        if upgrades.keys() - {w["id"] for w in workshops}:
+            raise ValueError("国服工坊缺少对应的基础数据，请核对 ID")
 
         # 解析任务 quests/*.json 中明确要求的物品
         item_quest_reqs = {}
@@ -223,7 +244,10 @@ def main():
         print(f"      已解析: {len(raw_items)} 个物品, {len(workshops)} 个工坊, {len(item_quest_reqs)} 项任务物品关联")
 
         # 物品单价索引（用于自动计算回基地拆解总估值）
-        item_values = {iid: int(obj.get("value") or 0) for iid, obj in raw_items.items()}
+        item_values = {
+            iid: int(item_overrides.get(iid, {}).get("price", obj.get("value") or 0))
+            for iid, obj in raw_items.items()
+        }
 
         print("[3/4] 正在运行自动「留/卖/拆」决策引擎并叠加国服覆盖层...")
         processed_items = []
@@ -239,8 +263,8 @@ def main():
             rarity = RARITY_MAP.get(raw_rarity, "common")
             raw_type = obj.get("type") or "Misc"
             category = ov.get("category") or TYPE_ZH_MAP.get(raw_type, raw_type)
-            price = int(ov.get("price") if "price" in ov else (obj.get("value") or 0))
-            weight = float(obj.get("weightKg") or 0)
+            price = item_values[iid]
+            weight = float(ov.get("weight", obj.get("weightKg") or 0))
             value_per_kg = round(price / weight) if weight > 0 and price > 0 else price
 
             recycles = obj.get("recyclesInto") or {}
@@ -289,6 +313,9 @@ def main():
                     "id": iid,
                     "nameZh": name_zh,
                     "nameEn": name_en,
+                    **({"aliases": ov["aliases"]} if ov.get("aliases") else {}),
+                    **({"cnPrice": True} if "price" in ov else {}),
+                    **({"cnWeight": True} if "weight" in ov else {}),
                     "category": category,
                     "rawType": raw_type,
                     "rarity": rarity,
@@ -403,7 +430,7 @@ def main():
             "workshops": workshops,
             "maps": maps,
             "bots": bots,
-            "eventSchedules": overrides.get("eventSchedules", []),
+            "eventTips": overrides["eventTips"],
         }
 
         OUTPUT_PATH.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

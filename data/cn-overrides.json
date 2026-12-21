@@ -1,15 +1,17 @@
 {
   "_meta": {
-    "description": "中文物品名、搜索提示、地图搜寻建议与 ARC 打法。事件时间按预设周期估算。",
+    "description": "国服百科核对的工作台升级用量、部分物品名、售价和重量，以及本站搜寻与战斗建议。",
     "serverRegion": "中国大陆（国服适配层）",
-    "lastVerified": "2026-12-15"
+    "lastVerified": "2026-12-22",
+    "source": "https://arc.qq.com/act/a20261201tools/index.html"
   },
   "items": {
     "queen_reactor": {
       "cnVerified": true,
       "featured": true,
-      "tip": "打算做木星或制裁者的话，先把反应堆留下。",
-      "baseAction": "keep"
+      "tip": "升满武器工作台、医疗实验室和爆炸物工作台各需 2 个，制作武器另算。",
+      "baseAction": "keep",
+      "price": 13000
     },
     "acoustic_guitar": {
       "cnVerified": true,
@@ -19,12 +21,17 @@
     "bastion_cell": {
       "cnVerified": true,
       "featured": true,
-      "tip": "打掉堡垒后记得搜残骸。交任务和升装备工作台都用得上。"
+      "tip": "打掉堡垒后记得搜残骸。交任务和升装备工作台都用得上。",
+      "price": 5000
     },
     "rusted_gear": {
       "cnVerified": true,
       "featured": true,
-      "tip": "优先搜工业区。注意和生锈的工具分开留，两样用在不同等级。"
+      "tip": "优先搜工业区。注意和生锈的工具分开留，两样用在不同等级。",
+      "nameZh": "生锈的齿轮",
+      "aliases": [
+        "生锈齿轮"
+      ]
     },
     "very_comfortable_pillow": {
       "cnVerified": true,
@@ -59,17 +66,366 @@
       "featured": true
     },
     "hornet_driver": {
-      "nameZh": "大黄蜂引擎"
+      "nameZh": "“马蜂”引擎",
+      "price": 2000,
+      "aliases": [
+        "大黄蜂引擎"
+      ]
     },
     "damaged_hornet_driver": {
-      "nameZh": "损坏的大黄蜂引擎"
+      "nameZh": "受损的“马蜂”引擎",
+      "aliases": [
+        "损坏的大黄蜂引擎"
+      ]
     },
     "yellow_light_stick_blueprint": {
       "nameZh": "黄色荧光棒蓝图"
     },
     "sample_cleaner": {
       "featured": true,
-      "tip": "想攒种子，背包有空位就带回去拆，还能拿到电子元件。"
+      "tip": "想攒种子，背包有空位就带回去拆，还能拿到电子元件。",
+      "nameZh": "样品清洁器",
+      "aliases": [
+        "样本清洁器"
+      ]
+    },
+    "matriarch_reactor": {
+      "price": 13000
+    },
+    "deadline": {
+      "price": 5000
+    },
+    "wolfpack": {
+      "price": 5000
+    },
+    "vita_spray": {
+      "price": 3000
+    },
+    "bombardier_cell": {
+      "price": 5000
+    },
+    "leaper_pulse_unit": {
+      "price": 5000
+    },
+    "rocketeer_driver": {
+      "price": 5000
+    },
+    "trailblazer": {
+      "price": 1600
+    },
+    "showstopper": {
+      "price": 2200
+    },
+    "sentinel_firing_core": {
+      "price": 3000
+    },
+    "damaged_rocketeer_driver": {
+      "price": 2000
+    },
+    "snitch_scanner": {
+      "price": 2000
+    },
+    "spotter_relay": {
+      "price": 2000
+    },
+    "surveyor_vault": {
+      "price": 2000
+    },
+    "free_loadout_augment": {
+      "price": 100
+    },
+    "wasp_driver": {
+      "price": 1000,
+      "nameZh": "“黄蜂”引擎"
+    },
+    "shredder_gyro": {
+      "price": 3000,
+      "nameZh": "“粉碎者”陀螺仪"
+    },
+    "aphelion": {
+      "weight": 10
+    },
+    "canto_i": {
+      "weight": 4
+    },
+    "arpeggio_i": {
+      "weight": 6
+    },
+    "equatorial_sundial": {
+      "weight": 0.5
+    },
+    "surge_coil": {
+      "weight": 0.4
+    },
+    "sextant": {
+      "weight": 0.5
+    },
+    "vintage_steering_wheel": {
+      "weight": 0.5
+    },
+    "explosive_mine": {
+      "weight": 0.4
+    },
+    "crash_mat": {
+      "weight": 0.3
+    },
+    "impure_arc_coolant": {
+      "weight": 1
+    },
+    "blue_light_stick": {
+      "weight": 0.15
+    },
+    "dusty_film_reel": {
+      "weight": 0.5
+    },
+    "espresso_machine_parts": {
+      "weight": 0.25
+    },
+    "hidden_bunker_key": {
+      "weight": 0.01
+    },
+    "patrol_car_key": {
+      "weight": 0.25
+    },
+    "possibly_toxic_plant": {
+      "weight": 0.25
+    },
+    "project_heartwood_blueprints": {
+      "weight": 0.5
+    },
+    "riven_tides_hotel_keycard_no_102": {
+      "weight": 0.25
+    },
+    "chemicals": {
+      "weight": 0.1
+    },
+    "snowball": {
+      "weight": 0.2
+    },
+    "steel_spring": {
+      "nameZh": "钢质弹簧",
+      "aliases": [
+        "钢制弹簧"
+      ]
+    },
+    "damaged_wasp_driver": {
+      "nameZh": "受损的“黄蜂”引擎",
+      "aliases": [
+        "损坏的黄蜂引擎"
+      ]
+    },
+    "vaporizer_regulator": {
+      "nameZh": "“汽化者”调节器",
+      "aliases": [
+        "“气化者”调节器"
+      ]
+    },
+    "tick_pod": {
+      "nameZh": "“跳蚤”收纳舱",
+      "aliases": [
+        "“跳蚤”收纳仓"
+      ]
+    },
+    "arc_performance_steel": {
+      "nameZh": "ARC高性能钢",
+      "aliases": [
+        "ARC高性能钢材"
+      ]
+    },
+    "ion_sputter": {
+      "nameZh": "离子溅射仪",
+      "aliases": [
+        "离子溅射器"
+      ]
+    },
+    "turbine_compressor": {
+      "nameZh": "“涡轮”压缩机"
+    },
+    "firefly_burner": {
+      "nameZh": "“萤火虫”燃烧炉",
+      "aliases": [
+        "萤火虫燃烧器"
+      ]
+    },
+    "fireball_burner": {
+      "nameZh": "“火球”燃烧炉"
+    },
+    "cracked_bioscanner": {
+      "nameZh": "破裂的生化扫描仪",
+      "aliases": [
+        "破裂的生物扫描仪"
+      ]
+    },
+    "rusted_shut_medical_kit": {
+      "nameZh": "锈死的医药箱",
+      "aliases": [
+        "锈死的医疗包"
+      ]
+    },
+    "fried_motherboard": {
+      "nameZh": "烧坏的主板",
+      "aliases": [
+        "烧毁的主板"
+      ]
+    },
+    "crude_explosives": {
+      "nameZh": "粗制炸药",
+      "aliases": [
+        "简易炸药"
+      ]
+    },
+    "prickly_pear": {
+      "nameZh": "仙人掌果",
+      "aliases": [
+        "仙人果（仙人掌果）"
+      ]
+    }
+  },
+  "workshopUpgrades": {
+    "weapon_bench": {
+      "2": {
+        "steel_spring": 4,
+        "mechanical_components": 2,
+        "wasp_driver": 5
+      },
+      "3": {
+        "rusted_tools": 2,
+        "advanced_mechanical_components": 2,
+        "shredder_gyro": 2
+      },
+      "4": {
+        "rusted_gear": 2,
+        "magnetic_accelerator": 2,
+        "rocketeer_driver": 5
+      },
+      "5": {
+        "vaporizer_regulator": 5,
+        "queen_reactor": 2
+      }
+    },
+    "equipment_bench": {
+      "2": {
+        "magnet": 3,
+        "electrical_components": 2,
+        "hornet_driver": 2
+      },
+      "3": {
+        "power_cable": 2,
+        "advanced_electrical_components": 2,
+        "shredder_gyro": 2
+      },
+      "4": {
+        "industrial_battery": 2,
+        "exodus_modules": 4,
+        "bastion_cell": 6
+      },
+      "5": {
+        "ion_sputter": 3,
+        "matriarch_reactor": 2
+      }
+    },
+    "explosives_bench": {
+      "2": {
+        "canister": 3,
+        "crude_explosives": 2,
+        "pop_trigger": 5
+      },
+      "3": {
+        "synthesized_fuel": 2,
+        "explosive_compound": 2,
+        "firefly_burner": 2
+      },
+      "4": {
+        "laboratory_reagents": 2,
+        "arc_motion_core": 5,
+        "bombardier_cell": 4
+      },
+      "5": {
+        "matriarch_reactor": 2,
+        "queen_reactor": 2
+      }
+    },
+    "med_station": {
+      "2": {
+        "great_mullein": 5,
+        "durable_cloth": 2,
+        "tick_pod": 8
+      },
+      "3": {
+        "cracked_bioscanner": 2,
+        "antiseptic": 2,
+        "leaper_pulse_unit": 2
+      },
+      "4": {
+        "rusted_shut_medical_kit": 2,
+        "syringe": 4,
+        "vaporizer_regulator": 4
+      },
+      "5": {
+        "queen_reactor": 2,
+        "geiger_counter": 3
+      }
+    },
+    "refiner": {
+      "2": {
+        "wires": 5,
+        "arc_alloy": 8,
+        "fireball_burner": 5
+      },
+      "3": {
+        "power_bank": 3,
+        "arc_coolant": 4,
+        "sentinel_firing_core": 2
+      },
+      "4": {
+        "toaster": 2,
+        "arc_performance_steel": 3,
+        "leaper_pulse_unit": 5
+      },
+      "5": {
+        "spectrum_analyzer": 3,
+        "matriarch_reactor": 2
+      }
+    },
+    "utility_bench": {
+      "2": {
+        "sensors": 2,
+        "electrical_components": 2,
+        "snitch_scanner": 6
+      },
+      "3": {
+        "damaged_heat_sink": 2,
+        "advanced_mechanical_components": 2,
+        "surveyor_vault": 2
+      },
+      "4": {
+        "fried_motherboard": 3,
+        "magnetic_accelerator": 3,
+        "turbine_compressor": 3
+      },
+      "5": {
+        "magnetron": 3,
+        "matriarch_reactor": 2
+      }
+    },
+    "scrappy": {
+      "2": {
+        "dog_collar": 1
+      },
+      "3": {
+        "lemon": 3,
+        "apricot": 3
+      },
+      "4": {
+        "prickly_pear": 6,
+        "olives": 6,
+        "cat_bed": 1
+      },
+      "5": {
+        "mushroom": 12,
+        "apricot": 12,
+        "very_comfortable_pillow": 3
+      }
     }
   },
   "maps": {
@@ -256,7 +612,7 @@
       "tacticZh": "绕柱子躲过齐射。看见装甲缝隙透出橙光，就朝那里打。"
     },
     "arc_hornet": {
-      "nameZh": "大黄蜂",
+      "nameZh": "马蜂",
       "threatZh": "空中巡逻",
       "weakpointZh": "后方没有装甲的推进器",
       "tacticZh": "从侧后方打，避开前面的护甲。"
@@ -310,58 +666,30 @@
       "tacticZh": "进屋先看天花板。落在身边时，近战一下就能解决。"
     }
   },
-  "eventSchedules": [
+  "eventTips": [
     {
       "id": "evt-lush-blooms",
       "mapId": "the_blue_gate",
-      "mapName": "蓝门",
       "nameZh": "繁花盛放",
-      "nameEn": "Lush Blooms",
-      "type": "Minor",
-      "cycleMinutes": 60,
-      "offsetMinutes": 14,
-      "tag": "找果篮，攒种子",
-      "desc": "多留意路边和房间里的果篮。废品仔要用的水果先留够，剩下的再拆。",
-      "nextEvent": "收割者 (女王)"
+      "desc": "多留意路边和房间里的果篮。废品仔要用的水果先留够，剩下的再拆。"
     },
     {
       "id": "evt-hidden-bunker",
       "mapId": "the_spaceport",
-      "mapName": "太空港",
       "nameZh": "隐藏地堡",
-      "nameEn": "Hidden Bunker",
-      "type": "Major",
-      "cycleMinutes": 60,
-      "offsetMinutes": 37,
-      "tag": "对局延长至 40 分钟",
-      "desc": "进地堡前先看剩余时间，给撤离留出余量。",
-      "nextEvent": "发射塔空投"
+      "desc": "进地堡前先看剩余时间，给撤离留出余量。"
     },
     {
       "id": "evt-night-raid",
       "mapId": "buried_city",
-      "mapName": "掩埋废城",
       "nameZh": "夜间奇袭",
-      "nameEn": "Night Raid",
-      "type": "Major",
-      "cycleMinutes": 60,
-      "offsetMinutes": 5,
-      "tag": "部分撤离点关闭",
-      "desc": "先看清可用的撤离点。室内很暗，过门时留意埋伏。",
-      "nextEvent": "残骸墓地"
+      "desc": "先看清可用的撤离点。室内很暗，过门时留意埋伏。"
     },
     {
       "id": "evt-em-storm",
       "mapId": "dam_battlegrounds",
-      "mapName": "大坝战场",
       "nameZh": "电磁风暴",
-      "nameEn": "Electromagnetic Storm",
-      "type": "Major",
-      "cycleMinutes": 60,
-      "offsetMinutes": 49,
-      "tag": "能见度低",
-      "desc": "沿建筑物外侧走，听见雷声就近找掩体。",
-      "nextEvent": "暴露储藏箱"
+      "desc": "沿建筑物外侧走，听见雷声就近找掩体。"
     }
   ]
 }

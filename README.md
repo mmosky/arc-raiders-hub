@@ -8,12 +8,14 @@
 - **跑种子**　搜“种子”查看哪些物资能拆出混合种子。局内和基地两列按单件计算，满格按一整叠带回基地拆计算。搜索其他材料的完整名称也能反查来源。
 - **升工作台**　先按游戏里的进度选当前等级，没建的选“未建”。填已有数量，或用加减按钮记库存。标星后，首页只显示这一台下一级还缺的材料。
 - **出发清单**　汇总所有工作台下一级的材料，共用材料合并计算。每台单独显示是否够用。校准等级不改库存，点“记录升级并扣除材料”才会扣掉这次用的数量。
-- **查去处**　从地图上的地点和 ARC 掉落可以进入物资详情。地图事件按预设周期估算，具体时间以游戏内为准。
+- **查去处**　从地图上的地点和 ARC 掉落可以进入物资详情。在首页或战术地图点击「查询排期」，可查看国服正在进行、下一轮和后续场次。时间按北京时间显示。
 - **认 ARC**　点图鉴里的图片看大图和弱点。切到「按经验」，可比较击毁一次、搜刮一次的经验合计。排序未考虑战斗和赶路耗时。
 
 ## 数据与保存
 
-物资、任务、工作台和掉落数据来自 [RaidTheory/arcraiders-data](https://github.com/RaidTheory/arcraiders-data)。同步脚本会合并 `data/cn-overrides.json` 中的中文名称、搜寻建议和打法。不同游戏版本可能有差异。物资详情列出后续各级的总需求，任务单独列出，不自动判断任务是否完成。
+工作台 2–5 级升级用量、部分物品名称、售价和重量按[国服官方百科](https://arc.qq.com/act/a20261201tools/index.html)核对，保存在 `data/cn-overrides.json`。基础数据来自 [RaidTheory/arcraiders-data](https://github.com/RaidTheory/arcraiders-data)。1 级建造材料、制作配方、任务和掉落仍按基础数据提供参考。物资详情列出后续各级的总需求，任务单独列出，不自动判断任务是否完成。
+
+点击「查询排期」或「刷新」时，浏览器直接向国服官方日历查询，不附带登录凭据或本站库存。排期仅在本页有效。关注事件后，保持页面打开可在已查询的场次开始时收到提示。排期过期或查询失败时可转到官方日历查看。
 
 ARC 图片和经验值来自 [RaidTheory 的 ARC 数据](https://github.com/RaidTheory/arcraiders-data/blob/main/bots.json)和 [ARCTracker](https://arctracker.io/)。图鉴将[上游图片](https://github.com/RaidTheory/arcraiders-data/tree/main/images/bots)以 WebP 格式保存在 `assets/bots/`，文件名与 ARC 的 ID 对应。游戏画面版权归 Embark Studios AB 所有。参见[数据仓库许可证](assets/bots/LICENSE.txt)。
 

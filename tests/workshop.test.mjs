@@ -76,3 +76,36 @@ test('index each source once, including recipes with only one dismantling mode',
     }
   }
 });
+
+test('keep existing levels and inventory when the former maximum of three becomes five', async t => {
+  const s = await load(t, { workshopLevels: { weapon_bench: 3, refiner: 0 },
+    counts: { rusted_gear: 2, magnetic_accelerator: 2, rocketeer_driver: 5, queen_reactor: 6 } });
+  assert.equal(s.state.workshopLevels.refiner, 0);
+  assert.equal(s.state.workshopLevels.weapon_bench, 3);
+  assert.ok(s.dataset.workshops.every(w => w.cnUpgrades && w.maxLevel === 5));
+  const queen = s.findItem('queen_reactor');
+  assert.equal(queen.price, 13000);
+  assert.equal(s.getEffectiveDecision(queen).needed, 6);
+  assert.equal(s.getEffectiveDecision(s.findItem('matriarch_reactor')).needed, 8);
+  assert.equal(s.finishUpgrade('weapon_bench'), true);
+  assert.equal(s.state.counts.rusted_gear, 0);
+  assert.equal(s.state.counts.queen_reactor, 6);
+  assert.equal(s.finishUpgrade('weapon_bench'), false);
+  s.setItemCount('vaporizer_regulator', 5);
+  assert.equal(s.finishUpgrade('weapon_bench'), true);
+  assert.equal(s.state.counts.queen_reactor, 4);
+  assert.equal(s.getEffectiveDecision(queen).needed, 4);
+  assert.equal(s.finishUpgrade('weapon_bench'), false);
+});
+
+test('national names keep legacy searches, driver types and adjusted unit values distinct', async t => {
+  const s = await load(t);
+  const hornet = s.findItem('hornet_driver');
+  assert.ok(hornet.aliases.includes('大黄蜂引擎'));
+  assert.ok(s.findItem('sample_cleaner').aliases.includes('样本清洁器'));
+  assert.equal(s.getPlan().materials.get('hornet_driver').qty, 2);
+  assert.equal(s.getPlan().materials.get('wasp_driver').qty, 5);
+  assert.equal(s.findItem('chemicals').weight, 0.1);
+  assert.equal(s.findItem('chemicals').valuePerKg, 500);
+  assert.equal(s.findItem('bastion_cell').price, 5000);
+});

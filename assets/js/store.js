@@ -2,7 +2,7 @@ const STORAGE_KEY = 'arc_raiders_hub_state_v2';
 const CACHE_KEY = './data/generated-data.json';
 // Reuse the exact URL already requested by the HTML preload, including its content version.
 const DATA_URL = globalThis.document?.getElementById('game-data')?.getAttribute('href') || CACHE_KEY;
-export const dataset = { loaded: false, items: [], workshops: [], maps: [], bots: [], eventSchedules: [] };
+export const dataset = { loaded: false, items: [], workshops: [], maps: [], bots: [] };
 
 const itemsById = new Map();
 const sources = new Map();
