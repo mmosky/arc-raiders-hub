@@ -109,3 +109,20 @@ test('national names keep legacy searches, driver types and adjusted unit values
   assert.equal(s.findItem('chemicals').valuePerKg, 500);
   assert.equal(s.findItem('bastion_cell').price, 5000);
 });
+
+test('localized equipment, blueprints and descriptions use the same names and keep previous searches', async t => {
+  const s = await load(t);
+  for (const [id, name, legacy] of [
+    ['angled_grip_ii', '斜角握把二型', '直角握把 II'],
+    ['silencer_ii', '消音器二型', '消音器 II'],
+    ['lure_grenade', '诱饵手雷', '诱捕手雷'],
+  ]) {
+    const item = s.findItem(id);
+    assert.equal(item.nameZh, name);
+    assert.ok(item.aliases.includes(legacy));
+    assert.equal(s.findItem(id + '_blueprint').nameZh, name + '蓝图');
+  }
+  assert.match(s.findItem('silencer_ii').descZh, /三连奏、生铁、叛逆、铁砧、钉机/);
+  assert.ok(s.findItem('sample_cleaner').areas.includes('离巢设施'));
+  assert.equal(s.findItem('hornet_driver').aliases.includes('黄蜂引擎'), false);
+});

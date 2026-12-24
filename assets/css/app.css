@@ -482,9 +482,8 @@ button {
   margin-top: 6px;
 }
 
-/* 国服日历 */
+/* 地图事件 */
 .official-link { color: var(--accent-secondary); text-underline-offset: 3px; }
-.cn-note { margin: -10px 0 16px; color: var(--text-tertiary); font-size: 13px; line-height: 1.6; }
 #cn-events .card-head, .bench > .card-head { flex-wrap: wrap; }
 #cn-events .card-subtitle { margin-top: 5px; }
 #cn-events .segmented { align-self: flex-start; }
@@ -1116,8 +1115,10 @@ button, .bento-card, .cards-grid-2 > *, .cards-grid-3 > *, .search-input { min-w
 .detail-sheet { font-size: 14px; gap: 13px; line-height: 1.55; }
 .detail-sheet > * { flex-shrink: 0; }
 .detail-sheet .card-head .item-left { flex: 1; }
+.detail-box .card-head { flex-wrap: wrap; }
 .detail-sheet .card-subtitle { margin-top: 4px; }
 .detail-advice { display: flex; align-items: flex-start; gap: 10px; color: var(--text-secondary); }
+.item-usage { color: var(--text-secondary); overflow-wrap: anywhere; }
 .use-line { margin-top: 7px; color: var(--text-secondary); }
 .origin, .breakdown { display: grid; gap: 8px; }
 .origin svg { vertical-align: middle; }

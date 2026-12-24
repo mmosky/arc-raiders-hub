@@ -10,6 +10,7 @@
 """
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -31,14 +32,14 @@ RARITY_MAP = {
 
 TYPE_ZH_MAP = {
     "Recyclable": "可回收物资",
-    "Trinket": "高价饰品",
+    "Trinket": "饰品",
     "Basic Material": "基础材料",
     "Topside Material": "地表材料",
     "Refined Material": "精炼材料",
     "Advanced Material": "高级材料",
     "Nature": "自然采集",
-    "Quick Use": "快捷道具",
-    "Key": "钥匙 / 门禁",
+    "Quick Use": "快速道具",
+    "Key": "钥匙",
     "Blueprint": "蓝图",
     "Weapon": "武器",
     "Assault Rifle": "突击步枪",
@@ -49,20 +50,20 @@ TYPE_ZH_MAP = {
     "SMG": "冲锋枪",
     "LMG": "轻机枪",
     "Special": "特殊武器",
-    "Hand Cannon": "手炮",
-    "Modification": "武器配件",
+    "Hand Cannon": "大口径手枪",
+    "Modification": "改装件",
     "Ammunition": "弹药",
-    "Augment": "战术增幅",
+    "Augment": "强化",
     "Shield": "护盾",
     "Misc": "其他物资",
 }
 
 AREA_NAMES = {
-    "ARC": "ARC 掉落", "Exodus": "Exodus 设施", "Residential": "住宅区",
+    "ARC": "ARC 掉落", "Exodus": "离巢设施", "Residential": "住宅区",
     "Nature": "野外采集", "Security": "安保区", "Industrial": "工业区",
     "Mechanical": "机械区", "Medical": "医疗区", "Electrical": "电气区",
     "Technological": "科技区", "Commercial": "商业区", "Old World": "旧世界遗迹",
-    "Raider": "掠夺者",
+    "Raider": "奇袭者",
 }
 
 
@@ -154,10 +155,26 @@ def main():
         if item_overrides.keys() - raw_items.keys():
             raise ValueError("国服物品修正缺少对应的基础物品，请核对 ID")
 
+        def localized_name(item_id):
+            name = item_overrides.get(item_id, {}).get("nameZh")
+            if name:
+                return name
+            if item_id.endswith("_blueprint"):
+                base = item_id[:-len("_blueprint")]
+                if base in raw_items:
+                    return localized_name(base) + "蓝图"
+            return pick_zh(raw_items.get(item_id, {}).get("name"), item_id)
+
+        # 物资、蓝图、配方、工作台和掉落共用同一套名称。
+        names = {iid: localized_name(iid) for iid in raw_items}
+        display_names = set(names.values())
+
         def item_name(item_id):
-            return item_overrides.get(item_id, {}).get("nameZh") or pick_zh(
-                raw_items.get(item_id, {}).get("name"), item_id
-            )
+            return names.get(item_id, item_id)
+
+        terms = overrides["descriptionTerms"]
+        # 按完整词组替换一次，避免把 III 误当成 I，或再次改写译文。
+        term_pattern = re.compile("|".join(map(re.escape, sorted(terms, key=len, reverse=True))))
 
         # 解析工坊 hideout/*.json
         workshops = []
@@ -258,7 +275,16 @@ def main():
 
             name_zh = item_name(iid)
             name_en = pick_en(obj.get("name"), iid)
-            desc_zh = pick_zh(obj.get("description"), "")
+            aliases = ov.get("aliases", [])
+            previous_name = pick_zh(obj.get("name"))
+            # 同名的旧译不能抢占另一件物资的精确搜索结果。
+            if "aliases" not in ov and previous_name and previous_name not in display_names:
+                aliases = [previous_name]
+            desc_zh = ov.get("descZh") or term_pattern.sub(
+                lambda match: terms[match.group()], pick_zh(obj.get("description"))
+            )
+            desc_zh = re.sub(r"(适用于|可制作|可用于制作)([^。]+)$",
+                             lambda m: m.group().replace("，", "、").replace(",", "、") + "。", desc_zh)
             raw_rarity = str(obj.get("rarity") or "Common").lower()
             rarity = RARITY_MAP.get(raw_rarity, "common")
             raw_type = obj.get("type") or "Misc"
@@ -313,7 +339,7 @@ def main():
                     "id": iid,
                     "nameZh": name_zh,
                     "nameEn": name_en,
-                    **({"aliases": ov["aliases"]} if ov.get("aliases") else {}),
+                    **({"aliases": aliases} if aliases else {}),
                     **({"cnPrice": True} if "price" in ov else {}),
                     **({"cnWeight": True} if "weight" in ov else {}),
                     "category": category,

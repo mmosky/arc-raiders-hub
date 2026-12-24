@@ -54,6 +54,8 @@ test('build preloads data independently of the application and embeds styles in 
     [read('assets/css/liquid-glass.css'), read('assets/css/app.css')]);
   const module = read('dist/assets/js/app.js');
   assert.doesNotMatch(module, /^\s*import\b/m);
+  assert.doesNotMatch(html + module, /国服|国际服|已按官方百科核对/);
+  assert.match(module, /官方百科/);
   execFileSync(process.execPath, ['--input-type=module', '--check'], { input: module });
 
   const file = 'data/generated-data.json';

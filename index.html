@@ -6,14 +6,14 @@
     <link id="game-data" rel="preload" as="fetch" href="./data/generated-data.json" crossorigin fetchpriority="high" />
     <script type="module" src="./assets/js/app.js" fetchpriority="high"></script>
     <link rel="preconnect" href="https://cdn.arctracker.io" />
-    <meta name="description" content="查《弧光猎人》物资用途、拆解产物和获取地点。按工作台等级和库存列出缺少的材料，对比局内和回基地能拆出多少种子。" />
-    <meta name="keywords" content="弧光猎人,ARC Raiders,弧光猎人工具站,弧光猎人攻略,物资留卖拆,斯佩兰扎工坊,地图事件倒计时,ARCRUN" />
+    <meta name="description" content="查《弧光猎人》物资用途和获取地点，对比局内拆解与基地回收的收益，按工作台等级和库存列出还缺的材料。" />
+    <meta name="keywords" content="弧光猎人,ARC Raiders,弧光猎人工具站,弧光猎人攻略,物资留卖拆,工作台升级,地图事件倒计时,ARCRUN" />
     <meta name="theme-color" id="meta-theme-color" content="#090b0e" />
     <link rel="canonical" href="https://arcrun.net/" />
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="弧光猎人工具站 · ARCRUN.NET" />
-    <meta property="og:title" content="弧光猎人工具站 · ARCRUN.NET — 物资留卖拆 / 地图事件 / 工坊追踪" />
+    <meta property="og:title" content="弧光猎人工具站 · ARCRUN.NET — 物资速查 / 地图事件 / 工作台升级" />
     <meta property="og:description" content="查物资，列升级清单，算一格背包能带回多少种子。" />
     <meta property="og:url" content="https://arcrun.net/" />
     <meta name="twitter:card" content="summary" />
@@ -112,7 +112,7 @@
           <div class="search-input-shell">
             <span data-icon="search"></span>
             <input id="home-search-input" aria-label="搜索物资" class="search-input" type="search"
-              placeholder="搜物资，如种子、齿轮、gear" autocomplete="off">
+              placeholder="搜物资，如种子、齿轮、引擎" autocomplete="off">
             <button type="button" class="link-btn" id="clear-home-search" hidden>清空</button>
             <span class="kbd-hint" id="home-search-kbd">/</span>
           </div>
@@ -148,11 +148,11 @@
     </nav>
 
     <!-- L4 模态框：全局极速查物 Command Palette -->
-    <div id="cmd-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="全局物品搜索">
+    <div id="cmd-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="全局物资搜索">
       <div class="cmd-palette glass-l4 specular-border">
         <div class="search-input-shell">
           <span data-icon="search"></span>
-          <input aria-label="搜索物资" id="cmd-input" class="search-input" type="search" placeholder="搜物资，如种子、齿轮、gear" autocomplete="off" />
+          <input aria-label="搜索物资" id="cmd-input" class="search-input" type="search" placeholder="搜物资，如种子、齿轮、引擎" autocomplete="off" />
           <button type="button" class="icon-pill-btn liquid-press" id="close-cmd-btn" style="height:30px;min-width:30px;padding:0 8px;">Esc</button>
         </div>
         <div id="cmd-results" class="cmd-list"></div>
@@ -160,7 +160,7 @@
     </div>
 
     <!-- L4 详情抽屉：PC 右侧滑出 / 移动端 Bottom Sheet -->
-    <div id="detail-drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="物品详情">
+    <div id="detail-drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="物资详情">
       <div id="detail-drawer-content" class="detail-sheet glass-l4 specular-border"></div>
     </div>
 

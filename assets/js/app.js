@@ -108,6 +108,8 @@ function matchRank(item, q) {
   if (names.includes(q)) return 0;
   if (names.some(n => n.includes(q)) || aliases[item.id]?.includes(q)) return 1;
   const terms = [item.category, item.tip, ...item.areas,
+    item.areas.includes('离巢设施') ? 'Exodus 设施' : '',
+    item.rawType === 'Modification' ? '武器配件' : '',
     ...item.allWorkshopReqs.map(r => r.workshopId === 'scrappy' ? 'scrappy 公鸡 小鸡' : ''),
     ...item.allWorkshopReqs.map(r => r.workshopName), ...item.questReqs.map(r => r.questName)];
   return terms.some(term => normalized(term).includes(q)) ? 2 : 3;
@@ -162,10 +164,14 @@ function renderItemRow(item, perKg = false) {
 }
 
 function renderFooterBar() {
+  const timestamp = dataset.meta.generatedAt || '';
+  const updated = Date.parse(timestamp.replace(' ', 'T').replace(' UTC', 'Z'));
+  const date = Number.isFinite(updated) ? `${updateTime.format(updated)}（北京时间）` : escapeHtml(timestamp);
   return `<footer class="footer-status glass-l1">
     <span>ARCRUN.NET　${dataset.items.length} 件物资 · ${dataset.workshops.length} 个工作台 · ${dataset.maps.length} 张地图 · ${dataset.bots.length} 种 ARC</span>
-    <span>${dataset.offline ? '离线数据' : '数据更新'}　${escapeHtml(dataset.meta.generatedAt)}
-    ${renderInfoTip('基础数据来自 RaidTheory/arcraiders-data，国服工作台升级和部分物资数值已按官方百科核对。不同版本以游戏内为准。', 'align-right align-top')}</span>
+    ${officialLink('官方百科')}
+    <span>${dataset.offline ? '离线数据' : '数据更新'}　${date}
+    ${renderInfoTip('工作台 2–5 级升级材料和部分物资数值参照官方百科。基础数据来自 RaidTheory/arcraiders-data，建造材料和制作配方以游戏内为准。', 'align-right align-top')}</span>
   </footer>`;
 }
 
@@ -187,7 +193,7 @@ function renderSeedTerm(heading = false) {
     <button type="button" class="seed-help" aria-label="什么是跑种子？" aria-describedby="${id}">
       <span aria-hidden="true">?</span>
     </button>
-    <span class="info-tip-pop" role="tooltip" id="${id}">专门进图攒「混合种子」，找塞莱斯特换材料。种子能直接捡，也能从多余的杏子、柠檬里拆出来。</span>
+    <span class="info-tip-pop" role="tooltip" id="${id}">收集混合种子，找塞莱斯特换物资。种子可以直接捡，也可以拆解多余的杏子和柠檬获得。</span>
   </div>`;
 }
 
@@ -195,7 +201,7 @@ function searchBox(id, value) {
   return `<div class="search-input-shell">
     ${icon('search', 20)}
     <input id="${id}-search-input" aria-label="搜索物资" class="search-input" type="search"
-      placeholder="搜物资，如种子、齿轮、gear" value="${escapeHtml(value)}" autocomplete="off">
+      placeholder="搜物资，如种子、齿轮、引擎" value="${escapeHtml(value)}" autocomplete="off">
     <button type="button" class="link-btn" id="clear-${id}-search" ${value ? '' : 'hidden'}>清空</button>
     <span class="kbd-hint" id="${id}-search-kbd" ${value ? 'hidden' : ''}>/</span>
   </div>`;
@@ -273,17 +279,17 @@ function renderSources(target) {
     </div>
     ${seeds ? `<div class="route-tips">
       <button data-map="the_blue_gate">${icon('pin', 16)}蓝门 · 橄榄林</button>
-      <button data-map="stella_montis">${icon('pin', 16)}星辰山 · Exodus 设施</button>
+      <button data-map="stella_montis">${icon('pin', 16)}星辰山 · 离巢设施</button>
       <span>繁花盛放时多找果篮，废品仔要的水果先留够。</span></div>` : ''}
     <div class="source-controls">
-        <span class="card-subtitle">共 ${rows.length} 种 · 局内和基地按单件算，满格按整叠回基地拆算</span>
-        <div class="chips-row">${choices('yield-sort', [['field','局内拆'], ['base','回基地拆'], ['stack','满格带回']], ui.yieldSort)}</div>
+        <span class="card-subtitle">共 ${rows.length} 种 · 局内和基地按单件计算，满格按整叠回收计算</span>
+        <div class="chips-row">${choices('yield-sort', [['field','局内拆解'], ['base','基地回收'], ['stack','满格带回']], ui.yieldSort)}</div>
     </div>
     <div class="yield-table num-tabular" data-sort="${ui.yieldSort}">
       <div class="yield-row yield-head"><span>物资 / 来源</span><span>局内</span><span>基地</span><span>满格</span></div>
       ${rows.map(({item, base, field}) => {
         const d = getEffectiveDecision(item);
-        const reserve = d.needed ? `工坊留 ${d.needed} 件` : d.action === 'keep' ? '先看用途' : '';
+        const reserve = d.needed ? `工作台留 ${d.needed} 件` : d.action === 'keep' ? '先看用途' : '';
         return `<button class="yield-row" data-open-item="${escapeHtml(item.id)}">
           <span class="item-left">${renderItemIcon(item)}
             <span class="item-name-group">
@@ -454,9 +460,8 @@ function renderWorkshopView() {
     </div>
     ${state.reviewExamples ? `<div class="detail-box example-notice">旧版预填了齿轮、烤面包机、堡垒电池和黄蜂引擎。是否清除这些示例数量？
       <button class="link-btn" data-examples="clear">清除示例</button><button class="link-btn" data-examples="keep">保留</button></div>` : ''}
-    <p class="plan-help">${list ? '合并每个工作台下一级所需的材料，同一份库存只算一次。' :
-      '选等级，填库存。标星后，首页只看这台。'}点物资查来源。</p>
-    ${dataset.workshops.every(ws => ws.cnUpgrades) ? `<p class="cn-note">2–5 级升级材料已按${officialLink('国服百科')}核对。未建造时显示的材料仅供参考。</p>` : ''}
+    <p class="plan-help">${list ? '已合并各工作台下一级所需的材料，共用库存只算一次。' :
+      '选择当前等级，填入库存。标星后，首页只显示这台缺少的材料。'}点击物资查看来源。</p>
     ${list ? renderPlanList() : `<div class="cards-grid-2 benches">${plan.benches.map(renderBench).join('')}</div>`}
   </section>${renderFooterBar()}`;
 }
@@ -486,7 +491,7 @@ function renderArcView() {
         ${choices('arc-sort', [['threat','按威胁'],['xp','按经验']], ui.arcSort)}
       </div>` : ''}
     </div>
-    <p class="plan-help">${byXp ? '按击毁一次和搜刮一次的经验合计排序。未计入耗时，实际经验以游戏内为准。' : '点图片放大，点掉落物查看用途。'}</p>
+    <p class="plan-help">${byXp ? '按一次击毁和一次搜刮的经验合计排序，不含伤害经验，未计算耗时。' : '点击图片放大，点击掉落物查看用途。'}</p>
     <div class="cards-grid-3">${bots.map(b => {
       const priority = id => Number(!findItem(id)?.allWorkshopReqs.length && !id.startsWith(b.id.replace(/^arc_(the_)?/, ''))) +
         dataset.bots.filter(bot => bot.dropIds.includes(id)).length;
@@ -520,12 +525,12 @@ function partsHtml(parts) {
 function renderUse(item, d) {
   const quests = item.questReqs.map(q => `<div class="use-line"><span>任务「${escapeHtml(q.questName)}」</span><b>×${q.qty}</b></div>`).join('');
   const pending = d.pending.map(r => `<div class="use-line"><span>${escapeHtml(r.workshopName)} · ${r.targetLevel === 1 ? '建造' : '升到 ' + r.targetLevel + ' 级'}</span><b>×${r.qty}</b></div>`).join('');
-  const gap = d.missing > 0 ? `还缺 ${d.missing} 件` : '够用了';
+  const gap = d.missing > 0 ? `还缺 ${d.missing} 件` : '已备齐';
   return `${d.needed ? `<div class="detail-box">
-      <div class="card-head"><strong>工坊留 ${d.needed} 件 · ${gap}</strong>${counter(item)}</div>
+      <div class="card-head"><strong>需留 ${d.needed} 件 · ${gap}</strong>${counter(item)}</div>
       ${pending}
     </div>` : ''}
-    ${quests ? `<div class="detail-box"><strong>任务另需</strong>${quests}</div>` : ''}`;
+    ${quests ? `<div class="detail-box"><strong>任务所需</strong>${quests}</div>` : ''}`;
 }
 
 function renderOrigin(item) {
@@ -539,7 +544,7 @@ function renderOrigin(item) {
   const sources = sourceLink(item);
   if (!from.length && !recipe && !sources) return '';
   return `<div class="detail-box origin">
-    <strong>怎么拿到</strong>${from.map(text => `<div>${icon('pin', 15)} ${escapeHtml(text)}</div>`).join('')}
+    <strong>获取途径</strong>${from.map(text => `<div>${icon('pin', 15)} ${escapeHtml(text)}</div>`).join('')}
     ${recipe}${sources}
   </div>`;
 }
@@ -553,36 +558,38 @@ function renderDetailDrawer() {
   const d = getEffectiveDecision(item);
   const diff = item.recycleValue - item.price;
   const recycle = Object.keys(item.recyclesInto).length;
-  const priceTip = !recycle ? '' : diff === 0 ? '拆了再卖和直接卖一样' :
-    `${diff > 0 ? '拆了再卖' : '直接卖'}多 ${formatPrice(Math.abs(diff))}`;
+  const priceTip = !recycle ? '' : diff === 0 ? '直接卖和回收后出售的收益相同。' :
+    `${diff > 0 ? '回收后出售' : '直接出售'}多赚 ${formatPrice(Math.abs(diff))}。`;
   const hint = item.tip && !(item.allWorkshopReqs.length && !d.pending.length) ? item.tip : '';
   const surplus = d.needed && !item.questReqs.length && d.owned > d.needed ? `多出的 ${d.owned - d.needed} 件可以另作他用。` : '';
   const part = usefulPart(item);
-  const partTip = d.action !== 'keep' && part ? `工作台还缺${part.nameZh}，带回去拆能拿到 ${item.recyclesInto[part.id]} 件。` : '';
+  const partTip = d.action !== 'keep' && part ? `若要补齐工作台材料，回收可得${part.nameZh} ×${item.recyclesInto[part.id]}。` : '';
   const description = surplus || hint || partTip || (!d.needed && !item.questReqs.length && d.reason) ||
-    (d.needed || item.questReqs.length ? '先留够下面这些，再处理多出来的。' : priceTip || item.descZh);
+    (d.needed || item.questReqs.length ? '先留够所需数量，再处理多余的。' : priceTip || item.descZh);
+  const usage = ['Modification', 'Augment'].includes(item.rawType) && item.descZh !== description
+    ? item.descZh : '';
   content.innerHTML = `
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="card-head">
       ${ui.trail.length ? '<button class="link-btn" data-back-item>返回</button>' : ''}
       <div class="item-left">${renderItemIcon(item)}
-        <div><h2 class="card-title">${escapeHtml(item.nameZh)}</h2>
-          <div class="card-subtitle">${escapeHtml(item.nameEn)} · ${RARITY_META[item.rarity].label} · ${escapeHtml(item.category)}</div></div>
+        <div><h2 class="card-title" title="${escapeHtml(item.nameEn)}">${escapeHtml(item.nameZh)}</h2>
+          <div class="card-subtitle">${RARITY_META[item.rarity].label} · ${escapeHtml(item.category)}</div></div>
       </div>
       <button class="icon-pill-btn" id="close-detail-btn" aria-label="关闭">${icon('close')}</button>
     </div>
     <div class="detail-advice"><span class="badge-glass badge-${d.action}">${ACTION_META[d.action].label}</span>
       ${escapeHtml(description || '')}</div>
+    ${usage ? `<div class="item-usage">${escapeHtml(usage)}</div>` : ''}
     ${renderUse(item, d)}
     ${renderOrigin(item)}
     ${recycle || Object.keys(item.salvagesInto).length ? `<div class="detail-box breakdown">
-      <div><span>回基地拆</span><span>${partsHtml(item.recyclesInto)}</span></div>
-      <div><span>局内拆</span><span>${partsHtml(item.salvagesInto)}</span></div>
+      <div><span>基地回收</span><span>${partsHtml(item.recyclesInto)}</span></div>
+      <div><span>局内拆解</span><span>${partsHtml(item.salvagesInto)}</span></div>
     </div>` : ''}
-    ${item.cnPrice || item.cnWeight ? `<div class="card-subtitle">${[item.cnPrice && '售价', item.cnWeight && '重量'].filter(Boolean).join('、')}已按${officialLink('国服百科')}核对 · ${escapeHtml(dataset.meta.cnOverlayVersion)}</div>` : ''}
     <div class="prices">
-      <div><span>直接卖</span><b>${formatPrice(item.price)}</b></div>
-      <div><span>基地拆解估价</span><b>${recycle ? formatPrice(item.recycleValue) : '不能拆'}</b></div>
+      <div><span>直接出售</span><b>${formatPrice(item.price)}</b></div>
+      <div><span>回收后估价</span><b>${recycle ? formatPrice(item.recycleValue) : '不可回收'}</b></div>
       <div><span>${item.weight ? item.weight + ' kg / 件' : '每格上限'}</span><b>${item.stackSize ? item.stackSize + ' 件 / 格' : '未知'}</b></div>
     </div>`;
 }
@@ -619,6 +626,9 @@ const calendar = { entries: [], view: 'active', loading: false, failed: false, l
 const beijing = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
+const updateTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23',
+});
 const eventTime = t => beijing.format(t);
 const eventMap = e => dataset.maps.find(m => m.id === e.mapId)?.nameZh || '';
 // Keep follows saved under the previous event names.
@@ -631,7 +641,7 @@ function countdown(until, now) {
 }
 
 function renderEventPanel() {
-  return `<section id="cn-events" class="bento-card glass-l1 col-12" aria-label="国服地图事件">${eventContent()}</section>`;
+  return `<section id="cn-events" class="bento-card glass-l1 col-12" aria-label="地图事件">${eventContent()}</section>`;
 }
 
 function eventContent() {
@@ -639,11 +649,11 @@ function eventContent() {
   const { active, next, upcoming } = calendarWindow(calendar.entries, now);
   const available = active.length || upcoming.length;
   const status = calendar.failed ? '暂时无法获取排期，可前往官方日历查看。' :
-    !available && calendar.loadedAt ? '排期已过期，请刷新。' :
-    available ? `北京时间 · ${eventTime(calendar.loadedAt).slice(-5)} 查询` : '从官网查询当前和后续场次';
+    !available && calendar.loadedAt ? '本次排期已结束，请刷新。' :
+    available ? `北京时间 · ${eventTime(calendar.loadedAt).slice(-5)} 查询` : '查看当前和后续场次';
   const head = `<div class="card-head">
-    <div><h2 class="card-title">国服地图事件</h2>
-      <div class="card-subtitle" role="status">${calendar.loading ? '正在查询国服日历…' : status}</div>
+    <div><h2 class="card-title">地图事件</h2>
+      <div class="card-subtitle" role="status">${calendar.loading ? '正在查询排期…' : status}</div>
     </div>
     <div class="calendar-actions">${officialLink('官方日历')}
       <button class="link-btn" data-query-events ${calendar.loading ? 'disabled' : ''}>${available ? '刷新' : '查询排期'}</button>
@@ -653,7 +663,7 @@ function eventContent() {
   const groups = [['active', '进行中 ' + active.length], ['next', '下一轮 ' + next.length], ['all', '后续排期']];
   const rows = calendar.view === 'active' ? active : calendar.view === 'next' ? next : upcoming;
   const list = calendar.view === 'all';
-  return head + `<div class="segmented" role="group" aria-label="国服场次">${choices('event-view', groups, calendar.view)}</div>
+  return head + `<div class="segmented" role="group" aria-label="活动场次">${choices('event-view', groups, calendar.view)}</div>
     <div class="${list ? 'calendar-list' : 'event-grid'}">${rows.map(e => {
       const current = now >= e.startTime;
       const id = followId(e);
@@ -1020,7 +1030,7 @@ function bindEvents() {
           btn.textContent = enabled ? '已关注' : '关注';
         }
       });
-      showToast(enabled ? '已关注，排期有效期间在本页提示开场' : '已取消关注');
+      showToast(enabled ? '已关注，保持页面打开即可收到开场提醒' : '已取消关注');
     }
   });
   // 完整兼容中文输入法（微信输入法 / 搜狗 / macOS / Windows / 移动端 IME）

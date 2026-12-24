@@ -1,7 +1,6 @@
 {
   "_meta": {
-    "description": "国服百科核对的工作台升级用量、部分物品名、售价和重量，以及本站搜寻与战斗建议。",
-    "serverRegion": "中国大陆（国服适配层）",
+    "description": "工作台升级材料、部分物品名称和数值参照官方百科。另含本站用语、搜寻建议和打法。",
     "lastVerified": "2026-12-22",
     "source": "https://arc.qq.com/act/a20261201tools/index.html"
   },
@@ -83,7 +82,7 @@
     },
     "sample_cleaner": {
       "featured": true,
-      "tip": "想攒种子，背包有空位就带回去拆，还能拿到电子元件。",
+      "tip": "想攒种子，背包有空位就带回基地回收，还能拿到电子元件。",
       "nameZh": "样品清洁器",
       "aliases": [
         "样本清洁器"
@@ -143,7 +142,8 @@
       "nameZh": "“粉碎者”陀螺仪"
     },
     "aphelion": {
-      "weight": 10
+      "weight": 10,
+      "category": "战斗步枪"
     },
     "canto_i": {
       "weight": 4
@@ -239,7 +239,8 @@
       ]
     },
     "turbine_compressor": {
-      "nameZh": "“涡轮”压缩机"
+      "nameZh": "“涡轮”压缩机",
+      "descZh": "可回收为制作材料。"
     },
     "firefly_burner": {
       "nameZh": "“萤火虫”燃烧炉",
@@ -279,7 +280,314 @@
       "aliases": [
         "仙人果（仙人掌果）"
       ]
+    },
+    "anvil_splitter": {
+      "nameZh": "“铁砧”分流器",
+      "descZh": "装在铁砧上，将每发子弹分成 4 枚威力较低的弹丸。"
+    },
+    "equalizer": {
+      "category": "特殊武器"
+    },
+    "lure_grenade": {
+      "nameZh": "诱饵手雷"
+    },
+    "tagging_grenade": {
+      "nameZh": "标记手雷",
+      "descZh": "延时引爆，短暂标记范围内的奇袭者和 ARC。"
+    },
+    "lure_grenade_trap": {
+      "nameZh": "诱饵激光陷阱",
+      "descZh": "触碰激光绊线时引爆诱饵手雷。"
+    },
+    "defibrillator": {
+      "nameZh": "复苏剂"
+    },
+    "pulse_mine": {
+      "nameZh": "脉冲地雷"
+    },
+    "gas_mine": {
+      "nameZh": "毒气地雷"
+    },
+    "crash_mat_blueprint": {
+      "nameZh": "缓冲垫蓝图"
+    },
+    "broken_flashlight": {
+      "nameZh": "坏掉的手电"
+    },
+    "experimental_seed_sample": {
+      "nameZh": "实验型种子样品"
+    },
+    "burned_arc_circuitry": {
+      "nameZh": "烧坏的ARC线圈"
+    },
+    "ruined_augment": {
+      "nameZh": "损毁的强化"
+    },
+    "raider_flag": {
+      "nameZh": "奇袭者旗帜"
+    },
+    "train_model": {
+      "descZh": "这件手工模型展示了离巢前的列车构造，连底盘的细节都清晰可见。"
+    },
+    "buried_city_jkv_employee_access_card": {
+      "descZh": "掩埋废城 JKV 设施的员工门禁卡。"
+    },
+    "seed_vault_box_key": {
+      "descZh": "可打开星辰山种子库内的特定箱子。"
+    },
+    "flushing_terminal_key": {
+      "descZh": "在任务「腐败的恶臭」中用来启动冲洗终端。"
+    },
+    "launcher_ammo": {
+      "descZh": "裂甲者使用的反 ARC 弹药。"
+    },
+    "electrical_components": {
+      "descZh": "可用于制作战术、战斗和搜刮系列的 Mk. 2 强化，也可制作爆能护盾充能器和诱饵手雷。"
+    },
+    "processor": {
+      "descZh": "可用于制作战术、战斗和搜刮系列的多种 Mk. 3 强化。"
+    },
+    "looting_mk1": {
+      "nameZh": "搜刮Mk. 1",
+      "descZh": "增加背包栏位和负重上限，防护和战术能力较弱。"
+    },
+    "looting_mk2": {
+      "nameZh": "搜刮Mk. 2",
+      "descZh": "增加饰品栏位。被跳蚤附着后，0.5 秒即可自动甩掉它。"
+    },
+    "looting_mk3_cautious": {
+      "nameZh": "搜刮Mk. 3（谨慎型）",
+      "descZh": "负重上限略低。护盾破裂时自动注射弱效肾上腺素，触发后有冷却时间。"
+    },
+    "looting_mk3_safekeeper": {
+      "nameZh": "搜刮Mk. 3（守护者）",
+      "descZh": "负重上限和可用栏位减少，安全口袋可存放任意物品。"
+    },
+    "looting_mk3_survivor": {
+      "nameZh": "搜刮Mk. 3（生存型）"
+    },
+    "combat_mk1": {
+      "nameZh": "战斗Mk. 1"
+    },
+    "combat_mk2": {
+      "nameZh": "战斗Mk. 2"
+    },
+    "combat_mk3_aggressive": {
+      "nameZh": "战斗Mk. 3（进攻型）"
+    },
+    "combat_mk3_flanking": {
+      "nameZh": "战斗Mk. 3（侧翼突击）"
+    },
+    "tactical_mk1": {
+      "nameZh": "战术Mk. 1",
+      "descZh": "增加快速道具栏位，生存和搜刮能力较弱。"
+    },
+    "tactical_mk2": {
+      "nameZh": "战术Mk. 2"
+    },
+    "tactical_mk3_revival": {
+      "nameZh": "战术Mk. 3（复苏）"
+    },
+    "tactical_mk3_smoke": {
+      "nameZh": "战术Mk. 3（烟雾）"
+    },
+    "tactical_mk3_healing": {
+      "nameZh": "战术Mk. 3（治疗型）"
+    },
+    "tactical_mk3_defensive": {
+      "nameZh": "战术Mk. 3（防御型）"
+    },
+    "angled_grip_i": {
+      "nameZh": "斜角握把一型"
+    },
+    "compensator_i": {
+      "nameZh": "补偿器一型"
+    },
+    "extended_light_mag_i": {
+      "nameZh": "轻型扩容弹匣一型"
+    },
+    "extended_medium_mag_i": {
+      "nameZh": "中型扩容弹匣一型"
+    },
+    "extended_shotgun_mag_i": {
+      "nameZh": "霰弹扩容弹匣一型"
+    },
+    "muzzle_brake_i": {
+      "nameZh": "枪口制退器一型"
+    },
+    "shotgun_choke_i": {
+      "nameZh": "霰弹枪收束器一型"
+    },
+    "silencer_i": {
+      "nameZh": "消音器一型"
+    },
+    "stable_stock_i": {
+      "nameZh": "稳定枪托一型"
+    },
+    "vertical_grip_i": {
+      "nameZh": "垂直握把一型"
+    },
+    "extended_barrel_i": {
+      "nameZh": "加长枪管I"
+    },
+    "angled_grip_ii": {
+      "nameZh": "斜角握把二型"
+    },
+    "compensator_ii": {
+      "nameZh": "补偿器二型"
+    },
+    "extended_light_mag_ii": {
+      "nameZh": "轻型扩容弹匣二型"
+    },
+    "extended_medium_mag_ii": {
+      "nameZh": "中型扩容弹匣二型"
+    },
+    "extended_shotgun_mag_ii": {
+      "nameZh": "霰弹扩容弹匣二型"
+    },
+    "muzzle_brake_ii": {
+      "nameZh": "枪口制退器二型"
+    },
+    "shotgun_choke_ii": {
+      "nameZh": "霰弹枪收束器二型"
+    },
+    "silencer_ii": {
+      "nameZh": "消音器二型"
+    },
+    "stable_stock_ii": {
+      "nameZh": "稳定枪托二型"
+    },
+    "vertical_grip_ii": {
+      "nameZh": "垂直握把二型"
+    },
+    "extended_barrel_ii": {
+      "nameZh": "加长枪管II"
+    },
+    "angled_grip_iii": {
+      "nameZh": "斜角握把三型"
+    },
+    "compensator_iii": {
+      "nameZh": "补偿器三型"
+    },
+    "extended_light_mag_iii": {
+      "nameZh": "轻型扩容弹匣三型"
+    },
+    "extended_medium_mag_iii": {
+      "nameZh": "中型扩容弹匣三型"
+    },
+    "extended_shotgun_mag_iii": {
+      "nameZh": "霰弹扩容弹匣三型"
+    },
+    "muzzle_brake_iii": {
+      "nameZh": "枪口制退器三型"
+    },
+    "shotgun_choke_iii": {
+      "nameZh": "霰弹枪收束器三型"
+    },
+    "silencer_iii": {
+      "nameZh": "消音器三型"
+    },
+    "stable_stock_iii": {
+      "nameZh": "稳定枪托三型"
+    },
+    "vertical_grip_iii": {
+      "nameZh": "垂直握把三型"
+    },
+    "extended_barrel_iii": {
+      "nameZh": "加长枪管III"
+    },
+    "advanced_electrical_components": {
+      "descZh": "可制作奇袭者暗门钥匙、光电斗篷、耀眼明星和多种 Mk. 3 强化，也可回收为制作材料。"
+    },
+    "wolfpack_blueprint": {
+      "descZh": "解锁狼群的制作配方。投出后会分裂成多枚追踪导弹，自动锁定附近的 ARC。"
     }
+  },
+  "descriptionTerms": {
+    "Arpeggio": "三连奏",
+    "Rattler": "响尾蛇",
+    "Kettle": "水壶",
+    "Ferro": "生铁",
+    "Renegade": "叛逆",
+    "Tempest": "风暴",
+    "Vulcano": "火山",
+    "Hullcracker": "裂甲者",
+    "Il Toro": "公牛",
+    "Torrente": "奔流",
+    "Venator": "复仇者",
+    "Stitcher": "钉机",
+    "Burletta": "布尔莱塔",
+    "Hairpin": "发夹",
+    "Bobcat": "山猫",
+    "Anvil": "铁砧",
+    "Wolfpack": "狼群",
+    "Bettina": "贝蒂娜",
+    "Osprey": "鱼鹰",
+    "Vita Spray": "补水喷雾",
+    "全自动SMG": "全自动冲锋枪",
+    "琶音": "三连奏",
+    "阿佩吉奥": "三连奏",
+    "铁卫": "生铁",
+    "费罗": "生铁",
+    "叛徒": "叛逆",
+    "缝合者": "钉机",
+    "缝合器": "钉机",
+    "猎人、风暴、激流": "复仇者、风暴、奔流",
+    "暴风、火山、破壳者、山猫、快扣": "风暴、火山、裂甲者、山猫、安全钩",
+    "重型护盾、终结者": "重型护盾、耀眼明星",
+    "重型引信手榴弹": "重型引信手雷",
+    "标记手榴弹": "标记手雷",
+    "诱捕手雷陷阱": "诱饵激光陷阱",
+    "诱捕手雷": "诱饵手雷",
+    "能量弹夹": "能量弹匣",
+    "掠夺 Mk. 1": "搜刮Mk. 1",
+    "战斗 II 增强装置": "战斗Mk. 2 强化",
+    "重型驮兽增强装备。大载重容量和大背包空间。": "提高负重上限，扩大背包容量。",
+    "战术 MK. 2": "战术Mk. 2",
+    "内置除颤器": "内置复苏剂",
+    "兼容武器：": "适用于",
+    "适配:": "适用于",
+    "适配：": "适用于",
+    "适度延长使用轻型弹药的兼容武器的弹药容量": "增加轻型弹匣容量",
+    "适度延长使用中型弹药的兼容武器的弹药容量": "增加中型弹匣容量",
+    "大幅延长使用轻型弹药的兼容武器的弹药容量": "大幅增加轻型弹匣容量",
+    "大幅延长使用中型弹药的兼容武器的弹药容量": "大幅增加中型弹匣容量",
+    "大幅延长使用中型弹药的兼容武器弹药容量": "大幅增加中型弹匣容量",
+    "适度延长霰弹枪的弹药容量": "增加霰弹枪的弹匣容量",
+    "适度减少每次射击的扩散度": "减少每次射击产生的散布",
+    "中幅度降低": "适度降低",
+    "大幅度降低": "大幅降低",
+    "小幅度降低": "略微降低",
+    "用于制作。用于制作：": "可用于制作",
+    "用于制作。可制作：": "可用于制作",
+    "用于制作各种物品。可制作：": "可用于制作",
+    "用于制作:": "可制作",
+    "用于制作：": "可制作",
+    "可制作：": "可制作",
+    "霰弹枪收束器 III": "霰弹枪收束器三型",
+    "霰弹枪扩容弹匣 III": "霰弹扩容弹匣三型",
+    "补偿器 III": "补偿器三型",
+    "枪口制退器II": "枪口制退器二型",
+    "中型扩容弹匣II": "中型扩容弹匣二型",
+    "稳定枪托 I": "稳定枪托一型",
+    "垂直握把 I": "垂直握把一型",
+    "倾斜握把 I": "斜角握把一型",
+    "垂直握把 II": "垂直握把二型",
+    "倾斜握把 II": "斜角握把二型",
+    "霰弹枪扩容弹匣 I": "霰弹扩容弹匣一型",
+    "中型扩容弹匣 I": "中型扩容弹匣一型",
+    "轻型扩容弹匣 I": "轻型扩容弹匣一型",
+    "中型扩容弹匣 II": "中型扩容弹匣二型",
+    "枪口制退器I": "枪口制退器一型",
+    "手榴弹": "手雷",
+    "略微增加使用轻型弹药的兼容武器的弹药容量": "略微增加轻型弹匣容量",
+    "大幅度提高": "大幅提高",
+    "中幅提高": "适度提高",
+    "激光陷阱：烟雾。": "触碰激光绊线时引爆烟雾手雷。",
+    "激光陷阱：强光(火焰)。": "触碰激光绊线时引爆火焰手雷。",
+    "激光陷阱：毒气。": "触碰激光绊线时引爆毒气手雷。",
+    "活力注射剂": "生命针剂",
+    "可开启裂潮镇港务局大楼安全储藏室的门，": "可打开裂潮镇港务局大楼的安全储藏室。"
   },
   "workshopUpgrades": {
     "weapon_bench": {
@@ -537,14 +845,14 @@
       "duration": "30 分钟",
       "difficulty": "极难",
       "accent": "#C084FC",
-      "summary": "缺种子可以去搜 Exodus 设施。走廊狭窄，进门前先听脚步。",
+      "summary": "想攒种子，可以到离巢设施找样品清洁器。走廊狭窄，进门前先听脚步。",
       "keySpots": [
         "科研区",
         "医疗区"
       ],
       "finds": [
         {
-          "spot": "Exodus 设施",
+          "spot": "离巢设施",
           "items": [
             "sample_cleaner"
           ]

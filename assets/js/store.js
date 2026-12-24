@@ -234,7 +234,7 @@ export function getEffectiveDecision(item) {
   const owned = state.counts[item.id] || 0;
   let reason;
   if (needed) {
-    const who = pending.length > 1 ? '工坊共' : pending[0].workshopName;
+    const who = pending.length > 1 ? '工作台共' : pending[0].workshopName;
     reason = `${who}需 ${needed} 件${quest ? '，任务也要用' : ''}`;
   } else if (quest) {
     reason = `任务「${quest.questName}」要用 ${quest.qty} 件`;
@@ -243,7 +243,7 @@ export function getEffectiveDecision(item) {
   } else if (item.rawType === 'Blueprint') {
     reason = '先确认有没有学过这张蓝图';
   } else if (item.rawType === 'Key') {
-    reason = '留着开门或开箱';
+    reason = item.descZh || '留着开门或开箱';
   } else if (item.baseAction === 'keep' && !item.allWorkshopReqs.length) {
     reason = item.id === 'assorted_seeds' ? '找塞莱斯特换物资' : item.tip || '制作材料';
   }
