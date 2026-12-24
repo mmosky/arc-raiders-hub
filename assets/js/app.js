@@ -622,7 +622,7 @@ function syncNavActive() {
   });
 }
 
-const calendar = { entries: [], view: 'active', loading: false, failed: false, loadedAt: 0 };
+const calendar = { entries: [], view: 'active', loading: false, notice: '', loadedAt: 0 };
 const beijing = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
@@ -648,15 +648,14 @@ function eventContent() {
   const now = Date.now();
   const { active, next, upcoming } = calendarWindow(calendar.entries, now);
   const available = active.length || upcoming.length;
-  const status = calendar.failed ? '暂时无法获取排期，可前往官方日历查看。' :
-    !available && calendar.loadedAt ? '本次排期已结束，请刷新。' :
-    available ? `北京时间 · ${eventTime(calendar.loadedAt).slice(-5)} 查询` : '查看当前和后续场次';
+  const status = calendar.notice || (!available && calendar.loadedAt ? '本次排期已结束，请刷新。' :
+    available ? `北京时间 · ${eventTime(calendar.loadedAt).slice(-5)} 查询` : '查看当前和后续场次');
   const head = `<div class="card-head">
     <div><h2 class="card-title">地图事件</h2>
       <div class="card-subtitle" role="status">${calendar.loading ? '正在查询排期…' : status}</div>
     </div>
     <div class="calendar-actions">${officialLink('官方日历')}
-      <button class="link-btn" data-query-events ${calendar.loading ? 'disabled' : ''}>${available ? '刷新' : '查询排期'}</button>
+      <button class="link-btn" data-query-events ${calendar.loading ? 'disabled' : ''}>${calendar.loadedAt ? '刷新' : '查询排期'}</button>
     </div>
   </div>`;
   if (!available) return head;
@@ -696,11 +695,11 @@ async function loadCalendar() {
   try {
     calendar.entries = await queryCalendar();
     calendar.loadedAt = Date.now();
-    calendar.failed = false;
+    calendar.notice = calendar.entries.length ? '' : '特别行动正在结票，地图事件排期生成中。';
     calendar.view = calendarWindow(calendar.entries, calendar.loadedAt).active.length ? 'active' : 'next';
   } catch {
     calendar.entries = [];
-    calendar.failed = true;
+    calendar.notice = '暂时无法获取排期，可前往官方日历查看。';
   } finally {
     calendar.loading = false;
     updateEventPanel();

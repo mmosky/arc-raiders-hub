@@ -19,10 +19,20 @@ test('reclassify cached events across midnight, preserving simultaneous maps and
   assert.equal(calendarWindow(entries, now + 2 * hour).active.length, 0);
 });
 
-test('reject stale data, invalid map or interval, unavailable schedules and vote counting', () => {
+test('vote counting pauses the calendar without treating it as a failed request', () => {
   const vote = schedule(row);
   vote.data.voteCounting = true;
-  for (const invalid of [null, { code: 1 }, schedule(), vote, schedule({ ...row, startTime: '0' }),
+  assert.deepEqual(parseCalendar(vote, now), []);
+  vote.data.ongoing = [];
+  vote.data.upcoming = [];
+  assert.deepEqual(parseCalendar(vote, now), []);
+  assert.throws(() => parseCalendar(vote, now + 300000));
+});
+
+test('reject stale data, missing status, invalid map or interval and unavailable schedules', () => {
+  const unknown = schedule(row);
+  delete unknown.data.voteCounting;
+  for (const invalid of [null, { code: 1 }, schedule(), unknown, schedule({ ...row, startTime: '0' }),
     schedule({ ...row, mapId: 'unknown' }), schedule({ ...row, endTime: now }),
     schedule({ ...row, eventId: 'bad id' })]) {
     assert.throws(() => parseCalendar(invalid, now));

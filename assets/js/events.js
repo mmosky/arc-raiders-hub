@@ -8,11 +8,13 @@ const calendarMaps = new Map([
 export function parseCalendar(payload, now = Date.now()) {
   const data = payload?.data;
   if (payload?.code !== 0 || !Number.isSafeInteger(data?.serverTime) ||
-      Math.abs(data.serverTime - now) > 5 * 60000 || data.voteCounting !== false ||
+      Math.abs(data.serverTime - now) > 5 * 60000 || typeof data.voteCounting !== 'boolean' ||
       !Array.isArray(data.ongoing) || !Array.isArray(data.upcoming) ||
       data.ongoing.length + data.upcoming.length > 500) {
     throw new Error('排期暂不可用');
   }
+  // 结票期间官方暂停公布场次，不应显示旧的倒计时。
+  if (data.voteCounting) return [];
   const entries = new Map();
   for (const row of [...data.ongoing, ...data.upcoming]) {
     const { eventId, eventName, startTime, endTime } = row || {};
