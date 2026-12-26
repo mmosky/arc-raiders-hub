@@ -1279,6 +1279,26 @@ button, .bento-card, .cards-grid-2 > *, .cards-grid-3 > *, .search-input { min-w
 }
 
 /* 首页布局和排序 */
+[data-hide-home-search] #home-hero { display: none; }
+#home-tools { display: flex; justify-content: flex-end; align-items: center; margin: -10px 0 6px; }
+#home-empty { margin-right: auto; }
+#edit-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 3px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+#edit-layout svg { width: 14px; height: 14px; }
+#edit-layout:focus-visible, #edit-layout:active { color: var(--accent-primary); }
+@media (hover: hover) {
+  #edit-layout:hover { color: var(--accent-primary); }
+}
 .home-heading, .layout-list li, .layout-grip { display: flex; align-items: center; }
 .home-heading { flex-wrap: wrap; gap: 4px 12px; }
 body:has(#layout-editor[open]) { overflow: hidden; }
@@ -1328,6 +1348,27 @@ body:has(#layout-editor[open]) { overflow: hidden; }
 .layout-grip svg + svg { color: var(--accent-primary); }
 .layout-list button { width: 40px; border-radius: 10px; }
 .layout-list button:not(:disabled):hover { background: var(--glass-control-hover); }
+.layout-list [role="switch"] { width: 46px; display: grid; place-items: center; position: relative; }
+.layout-list [role="switch"]::before, .layout-list [role="switch"]::after {
+  content: "";
+  border-radius: 99px;
+  grid-area: 1 / 1;
+}
+.layout-list [role="switch"]::before { width: 32px; height: 18px; background: var(--glass-control-hover); }
+.layout-list [role="switch"]::after {
+  width: 14px;
+  height: 14px;
+  transform: translateX(-7px);
+  background: var(--text-tertiary);
+}
+.layout-list [aria-checked="true"]::before { background: var(--accent-primary-bg); }
+.layout-list [aria-checked="true"]::after { background: var(--accent-primary); transform: translateX(7px); }
+.layout-list li:has([aria-checked="false"]) .layout-grip,
+.layout-list li:has([aria-checked="false"]) .layout-grip svg { color: var(--text-tertiary); }
+@media (forced-colors: active) {
+  .layout-list [role="switch"]::before { outline: 1px solid ButtonText; }
+  .layout-list [role="switch"]::after { background: ButtonText; }
+}
 @media (prefers-reduced-motion: reduce) {
   .layout-list li { transition: none; }
 }
@@ -1376,7 +1417,8 @@ body:has(#layout-editor[open]) { overflow: hidden; }
   .level-run output { grid-area: 1 / 2; text-align: right; }
   .level-run + .level-run { margin-top: 16px; }
   .level-run label { gap: 5px; font-size: 12px; }
-  #edit-layout { padding-inline: 9px; }
+  #edit-layout { min-height: 36px; }
+  #home-tools { margin-top: -4px; }
   #cn-events .segmented { flex-basis: 100%; }
 }
 @media (max-width: 1120px) {

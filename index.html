@@ -34,6 +34,12 @@
           }
           if (saved.perfMode === 'low') document.documentElement.setAttribute('data-perf', 'low');
         } catch (e) {}
+        try {
+          var layout = JSON.parse(localStorage.getItem('arcrun_home_layout_v2') || '{}');
+          if (Array.isArray(layout.hidden) && layout.hidden.includes('search')) {
+            document.documentElement.setAttribute('data-hide-home-search', '');
+          }
+        } catch (e) {}
       })();
     </script>
     <link rel="stylesheet" href="./assets/css/liquid-glass.css" />
@@ -104,6 +110,9 @@
       <!-- 主内容渲染区 -->
       <p hidden id="save-warning" role="alert">浏览器未能保存进度，刷新后可能丢失。</p>
       <main>
+        <div id="home-tools" hidden>
+          <span class="card-subtitle" id="home-empty" hidden>已隐藏所有首页板块</span>
+        </div>
         <div id="home-grid" class="bento-grid" aria-label="首页">
           <section id="home-hero" class="bento-card glass-l1 hero-search-card col-12" aria-label="物资速查">
             <div class="card-head">
@@ -111,7 +120,7 @@
                 <h1 class="view-title">物资速查</h1>
                 <span id="home-count" class="card-subtitle" role="status">正在加载物资…</span>
               </div>
-              <button type="button" class="link-btn" id="edit-layout" aria-haspopup="dialog" hidden>
+              <button type="button" id="edit-layout" aria-haspopup="dialog" hidden>
                 <span data-icon="layout"></span>调整布局
               </button>
             </div>

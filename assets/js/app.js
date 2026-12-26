@@ -5,7 +5,7 @@ import {
   setItemCount, toggleEventAlert, getEffectiveDecision, getPlan, findItem, sourcesFor, resolveExamples,
 } from './store.js';
 import { calendarWindow, getCalendar } from './events.js';
-import { openLayoutEditor, readHomeOrder } from './home.js';
+import { openLayoutEditor, readHomeLayout, visibleTiles } from './home.js';
 
 const officialWiki = 'https://arc.qq.com/act/a20261201tools/index.html';
 const officialLink = text => `<a class="official-link" href="${officialWiki}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
@@ -13,7 +13,7 @@ const officialLink = text => `<a class="official-link" href="${officialWiki}" ta
 const ui = {
   lootQuery: '', lootAction: 'all', lootRarity: 'all', lootSort: 'price-desc',
   lootLimit: 36, cmdOpen: false, cmdQuery: '', selectedItemId: null, trail: [],
-  homeOrder: readHomeOrder(), levelRoute: 'solo',
+  homeLayout: readHomeLayout(), levelRoute: 'solo',
   planView: 'benches', onlyMissing: true, yieldSort: 'base', arcSort: 'threat',
 };
 let plan;
@@ -246,28 +246,36 @@ function renderHomeView() {
   const pinned = plan.benches.find(b => b.ws.id === state.pinned);
   const shortlist = pinned ? pinned.reqs.map(benchMaterial).filter(row => row.missing) : plan.missing;
   const featured = ['assorted_seeds', 'rusted_gear', 'toaster', 'dog_collar'].map(findItem).filter(Boolean);
-  const order = ui.homeOrder;
-  const pair = Math.abs(order.indexOf('plan') - order.indexOf('items')) === 1 ? 'col-6' : 'col-12';
+  const order = visibleTiles(ui.homeLayout);
+  const planIndex = order.indexOf('plan');
+  const itemsIndex = order.indexOf('items');
+  const pair = planIndex >= 0 && itemsIndex >= 0 && Math.abs(planIndex - itemsIndex) === 1 ? 'col-6' : 'col-12';
   const tiles = {
-    events: renderEventPanel(),
-    level: renderLevelGuide(),
-    plan: `<article class="bento-card glass-l1 ${pair}" id="home-plan">
+    events: renderEventPanel,
+    level: renderLevelGuide,
+    plan: () => `<article class="bento-card glass-l1 ${pair}" id="home-plan">
       <div class="card-head"><h2 class="card-title">${pinned ? escapeHtml(pinned.ws.nameZh) + ' · 还缺什么' : '这趟带什么回来'}</h2>
         <button class="link-btn" data-plan-view="list">全部清单</button></div>
       <div class="material-list">${shortlist.slice(0, 4).map(r => renderMaterial(r, where(r.item))).join('') ||
         `<p class="ready">${plan.list.length ? '下一级材料已齐，可以去工作台了。' : '所有工作台都已满级。'}</p>`}</div>
     </article>`,
-    items: `<article class="bento-card glass-l1 ${pair}" id="home-items">
+    items: () => `<article class="bento-card glass-l1 ${pair}" id="home-items">
       <div class="card-head"><h2 class="card-title">常用物资</h2><button class="link-btn" data-goto-tab="loot">查全部</button></div>
       <div class="item-list">${featured.map(i => renderItemRow(i)).join('')}</div>
     </article>`,
-    maps: renderHomeMapLinks(),
+    maps: renderHomeMapLinks,
   };
   // Insert around the original search input to preserve focus and IME composition.
   const hero = document.getElementById('home-hero');
   const index = order.indexOf('search');
-  hero.insertAdjacentHTML('beforebegin', order.slice(0, index).map(id => tiles[id]).join(''));
-  hero.insertAdjacentHTML('afterend', order.slice(index + 1).map(id => tiles[id]).join(''));
+  const toolbar = document.getElementById('home-tools');
+  toolbar.hidden = index !== -1;
+  document.getElementById('home-empty').hidden = order.length > 0;
+  const controls = index === -1 ? toolbar : hero.querySelector('.card-head');
+  const edit = document.getElementById('edit-layout');
+  if (edit.parentElement !== controls) controls.append(edit);
+  if (index > 0) hero.insertAdjacentHTML('beforebegin', order.slice(0, index).map(id => tiles[id]()).join(''));
+  hero.insertAdjacentHTML('afterend', order.slice(index + 1).map(id => tiles[id]()).join(''));
   return renderFooterBar();
 }
 
@@ -797,7 +805,7 @@ function updateEventPanel() {
 }
 
 async function loadCalendar() {
-  if (calendar.loading || document.hidden || !document.getElementById('cn-events')) return;
+  if (calendar.loading || document.hidden || !document.querySelector('#cn-events, #level-event')) return;
   const now = Date.now();
   if (calendar.loadedAt <= now && now < calendar.expiresAt) return;
   calendar.loading = true;
@@ -847,12 +855,15 @@ function renderApp() {
   const views = { home: renderHomeView, loot: renderLootView, workshop: renderWorkshopView, maps: renderMapsView, arc: renderArcView };
   const home = document.getElementById('home-grid');
   home.hidden = state.activeTab !== 'home';
+  document.getElementById('home-tools').hidden = true;
+  const showSearch = !ui.homeLayout.hidden.includes('search');
+  document.documentElement.toggleAttribute('data-hide-home-search', !showSearch);
   home.querySelectorAll(':scope > :not(#home-hero)').forEach(el => el.remove());
-  document.getElementById('home-links').innerHTML = state.activeTab === 'home' ? `
+  document.getElementById('home-links').innerHTML = !home.hidden && showSearch ? `
     ${renderSeedTerm()}
     <button data-plan-view="list">${icon('list')}出发清单</button>
     <button data-goto-tab="workshop">${icon('tools')}升工作台</button>` : '';
-  if (state.activeTab === 'home') updateHomeSearchPartial();
+  if (!home.hidden && showSearch) updateHomeSearchPartial();
   else document.getElementById('home-instant-results').replaceChildren();
   root.innerHTML = views[state.activeTab]();
   loadCalendar();
@@ -1004,6 +1015,7 @@ function bindEvents() {
         option.classList.toggle('is-active', option === button);
       }
       document.getElementById('level-route').innerHTML = levelRouteContent();
+      if (ui.levelRoute === 'team') loadCalendar();
       return;
     }
     if (data.arcSort) {
@@ -1210,7 +1222,7 @@ function bindEvents() {
     if (e.key === '/' && !isInput && !ui.cmdOpen) {
       e.preventDefault();
       const inlineInput = document.getElementById(`${state.activeTab}-search-input`);
-      if (inlineInput) {
+      if (inlineInput?.getClientRects().length) {
         inlineInput.focus();
       } else {
         ui.cmdOpen = true;
@@ -1234,7 +1246,9 @@ document.querySelectorAll('[data-icon]').forEach(el => {
 watchSystemTheme(syncNavActive);
 const homeInput = document.getElementById('home-search-input');
 // Keep the native input (including focus and in-progress IME text) while data loads.
-if (homeInput.value || document.activeElement === homeInput) state.activeTab = 'home';
+if (!ui.homeLayout.hidden.includes('search') && (homeInput.value || document.activeElement === homeInput)) {
+  state.activeTab = 'home';
+}
 if (state.activeTab !== 'home') {
   document.getElementById('home-grid').hidden = true;
   document.getElementById('app-view').innerHTML = '<p role="status">正在加载物资…</p>';
@@ -1250,8 +1264,8 @@ loadFullDataset().then(ok => {
   document.getElementById('home-count').textContent = `已收录 ${dataset.items.length} 件`;
   const editLayout = document.getElementById('edit-layout');
   editLayout.hidden = false;
-  editLayout.addEventListener('click', () => openLayoutEditor(ui.homeOrder, icon, order => {
-    ui.homeOrder = order;
+  editLayout.addEventListener('click', () => openLayoutEditor(ui.homeLayout, icon, layout => {
+    ui.homeLayout = layout;
     renderApp();
     window.scrollTo(0, 0);
   }));

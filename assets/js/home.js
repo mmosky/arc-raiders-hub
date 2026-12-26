@@ -6,7 +6,7 @@ const homeTiles = {
   items: ['box', '常用物资'],
   maps: ['map', '按地图找物资'],
 };
-const homeOrderKey = 'arcrun_home_order_v1';
+const homeLayoutKey = 'arcrun_home_layout_v2';
 
 export function normalizeOrder(saved) {
   const keys = Object.keys(homeTiles);
@@ -14,12 +14,25 @@ export function normalizeOrder(saved) {
   return [...new Set([...known, ...keys])];
 }
 
-export function readHomeOrder() {
+export function normalizeLayout(saved) {
+  const order = normalizeOrder(saved?.order);
+  const hidden = Array.isArray(saved?.hidden) ? order.filter(id => saved.hidden.includes(id)) : [];
+  return { order, hidden };
+}
+
+export function readHomeLayout() {
   try {
-    return normalizeOrder(JSON.parse(localStorage.getItem(homeOrderKey)));
+    const saved = localStorage.getItem(homeLayoutKey);
+    if (saved) return normalizeLayout(JSON.parse(saved));
+    // Keep existing custom orders until the first save with visibility controls.
+    return normalizeLayout({ order: JSON.parse(localStorage.getItem('arcrun_home_order_v1')) });
   } catch {
-    return normalizeOrder();
+    return normalizeLayout();
   }
+}
+
+export function visibleTiles({ order, hidden }) {
+  return order.filter(id => !hidden.includes(id));
 }
 
 export function moveTile(order, from, to) {
@@ -31,7 +44,8 @@ export function moveTile(order, from, to) {
 }
 
 export function openLayoutEditor(current, icon, onSave) {
-  let order = current;
+  let order = current.order;
+  const hidden = new Set(current.hidden);
   const dialog = document.createElement('dialog');
   dialog.id = 'layout-editor';
   dialog.setAttribute('aria-labelledby', 'layout-title');
@@ -39,7 +53,7 @@ export function openLayoutEditor(current, icon, onSave) {
       <h2 class="card-title" id="layout-title">调整首页布局</h2>
       <button class="link-btn" data-cancel aria-label="取消调整">${icon('close')}</button>
     </div>
-    <p class="card-subtitle">拖动板块或点击箭头排序，仅在此浏览器生效。</p>
+    <p class="card-subtitle">拖动排序，开关控制显示。仅在此浏览器生效。</p>
     <ol class="layout-list"></ol>
     <div class="card-head">
       <button class="text-link" data-reset>恢复默认</button>
@@ -50,10 +64,12 @@ export function openLayoutEditor(current, icon, onSave) {
   function draw() {
     list.innerHTML = order.map((id, i) => {
       const [symbol, name] = homeTiles[id];
+      const shown = !hidden.has(id);
       return `<li data-tile="${id}">
         <span class="layout-grip">${icon('grip')}${icon(symbol)}${name}</span>
         <button data-step="-1" aria-label="上移${name}" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
         <button data-step="1" aria-label="下移${name}" ${i === order.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+        <button role="switch" aria-label="显示${name}" aria-checked="${shown}" title="${shown ? '隐藏' : '显示'}${name}"></button>
       </li>`;
     }).join('');
   }
@@ -62,21 +78,31 @@ export function openLayoutEditor(current, icon, onSave) {
   dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
   dialog.querySelector('[data-reset]').addEventListener('click', () => {
     order = normalizeOrder();
+    hidden.clear();
     draw();
   });
   dialog.querySelector('[data-save]').addEventListener('click', () => {
+    const layout = { order, hidden: [...hidden] };
     try {
-      localStorage.setItem(homeOrderKey, JSON.stringify(order));
+      localStorage.setItem(homeLayoutKey, JSON.stringify(layout));
     } catch {
       document.getElementById('save-warning').hidden = false;
     }
     dialog.close();
-    onSave(order);
+    onSave(layout);
   });
   list.addEventListener('click', e => {
-    const button = e.target.closest('[data-step]');
+    const button = e.target.closest('button');
     if (!button || drag) return;
-    const from = order.indexOf(button.closest('li').dataset.tile);
+    const id = button.closest('li').dataset.tile;
+    if (button.matches('[role="switch"]')) {
+      if (hidden.has(id)) hidden.delete(id);
+      else hidden.add(id);
+      button.setAttribute('aria-checked', String(!hidden.has(id)));
+      button.title = (hidden.has(id) ? '显示' : '隐藏') + homeTiles[id][1];
+      return;
+    }
+    const from = order.indexOf(id);
     const to = from + Number(button.dataset.step);
     order = moveTile(order, from, to);
     draw();
