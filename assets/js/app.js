@@ -50,7 +50,7 @@ const icons = {
   grip: 'M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1',
   up: 'm5 15 7-7 7 7',
   down: 'm5 9 7 7 7-7',
-  layout: 'M3 4h7v7H3zm11 0h7v7h-7zM3 15h7v5H3zm11 0h7v5h-7z',
+  layout: 'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
   map: 'm3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
   tools: 'M14 6a5 5 0 0 0-1 6l-9 8a2 2 0 0 1-2-3l8-8a6 6 0 0 1 7-7l-4 4 4 4 4-4a6 6 0 0 1-8 7',
   arc: 'M3 17v-7l4-5h10l4 5v7l-4 3H7ZM7 11h10v4H7ZM12 5V2',
@@ -243,10 +243,13 @@ function updateHomeSearchPartial() {
 }
 
 function renderHomeView() {
+  const order = visibleTiles(ui.homeLayout);
+  if (!order.length) {
+    return '<p class="card-subtitle" id="home-empty">已隐藏所有首页板块。点右上角「首页布局」可重新显示。</p>' + renderFooterBar();
+  }
   const pinned = plan.benches.find(b => b.ws.id === state.pinned);
   const shortlist = pinned ? pinned.reqs.map(benchMaterial).filter(row => row.missing) : plan.missing;
   const featured = ['assorted_seeds', 'rusted_gear', 'toaster', 'dog_collar'].map(findItem).filter(Boolean);
-  const order = visibleTiles(ui.homeLayout);
   const planIndex = order.indexOf('plan');
   const itemsIndex = order.indexOf('items');
   const pair = planIndex >= 0 && itemsIndex >= 0 && Math.abs(planIndex - itemsIndex) === 1 ? 'col-6' : 'col-12';
@@ -268,12 +271,6 @@ function renderHomeView() {
   // Insert around the original search input to preserve focus and IME composition.
   const hero = document.getElementById('home-hero');
   const index = order.indexOf('search');
-  const toolbar = document.getElementById('home-tools');
-  toolbar.hidden = index !== -1;
-  document.getElementById('home-empty').hidden = order.length > 0;
-  const controls = index === -1 ? toolbar : hero.querySelector('.card-head');
-  const edit = document.getElementById('edit-layout');
-  if (edit.parentElement !== controls) controls.append(edit);
   if (index > 0) hero.insertAdjacentHTML('beforebegin', order.slice(0, index).map(id => tiles[id]()).join(''));
   hero.insertAdjacentHTML('afterend', order.slice(index + 1).map(id => tiles[id]()).join(''));
   return renderFooterBar();
@@ -718,6 +715,9 @@ function renderCmdPalette() {
   if (document.activeElement !== input) input.focus();
 }
 function syncNavActive() {
+  document.querySelectorAll('[data-edit-layout]').forEach(btn => {
+    btn.hidden = state.activeTab !== 'home' || !dataset.loaded;
+  });
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.tab === state.activeTab);
   });
@@ -855,7 +855,6 @@ function renderApp() {
   const views = { home: renderHomeView, loot: renderLootView, workshop: renderWorkshopView, maps: renderMapsView, arc: renderArcView };
   const home = document.getElementById('home-grid');
   home.hidden = state.activeTab !== 'home';
-  document.getElementById('home-tools').hidden = true;
   const showSearch = !ui.homeLayout.hidden.includes('search');
   document.documentElement.toggleAttribute('data-hide-home-search', !showSearch);
   home.querySelectorAll(':scope > :not(#home-hero)').forEach(el => el.remove());
@@ -984,6 +983,14 @@ function bindEvents() {
   document.addEventListener('click', e => {
     const button = e.target.closest('button');
     const data = button?.dataset || {};
+    if (data.editLayout !== undefined) {
+      openLayoutEditor(ui.homeLayout, icon, layout => {
+        ui.homeLayout = layout;
+        renderApp();
+        window.scrollTo(0, 0);
+      });
+      return;
+    }
     if (data.tab || data.gotoTab) {
       if (data.tab === 'workshop' || data.gotoTab === 'workshop') ui.planView = 'benches';
       navigate(data.tab || data.gotoTab);
@@ -1262,13 +1269,6 @@ loadFullDataset().then(ok => {
     return;
   }
   document.getElementById('home-count').textContent = `已收录 ${dataset.items.length} 件`;
-  const editLayout = document.getElementById('edit-layout');
-  editLayout.hidden = false;
-  editLayout.addEventListener('click', () => openLayoutEditor(ui.homeLayout, icon, layout => {
-    ui.homeLayout = layout;
-    renderApp();
-    window.scrollTo(0, 0);
-  }));
   bindEvents();
   renderApp();
   startEventTick();

@@ -79,6 +79,9 @@
         </nav>
 
         <div class="nav-actions-pill glass-l3 specular-border">
+          <button type="button" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
+            <span data-icon="layout"></span>首页布局
+          </button>
           <button type="button" id="pc-nav-search-btn" class="icon-pill-btn liquid-press" data-open-cmd title="全局查物资（⌘K 或 Ctrl+K）">
             <span data-icon="search"></span> 查物资 <span class="kbd-hint">⌘K</span>
           </button>
@@ -93,6 +96,9 @@
           <img src="./assets/favicon.svg" width="27" height="27" alt="">
           <span class="brand-title">弧光猎人</span><span class="brand-sub">ARCRUN.NET</span>
         </div>
+        <button type="button" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
+          <span data-icon="layout"></span>首页布局
+        </button>
         <button type="button" class="mobile-search-trigger glass-l3 specular-border liquid-press" data-open-cmd>
           <span class="brand-mark" style="width:26px;height:26px;" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" style="width:15px;height:15px;">
@@ -110,19 +116,11 @@
       <!-- 主内容渲染区 -->
       <p hidden id="save-warning" role="alert">浏览器未能保存进度，刷新后可能丢失。</p>
       <main>
-        <div id="home-tools" hidden>
-          <span class="card-subtitle" id="home-empty" hidden>已隐藏所有首页板块</span>
-        </div>
         <div id="home-grid" class="bento-grid" aria-label="首页">
           <section id="home-hero" class="bento-card glass-l1 hero-search-card col-12" aria-label="物资速查">
-            <div class="card-head">
-              <div class="home-heading">
-                <h1 class="view-title">物资速查</h1>
-                <span id="home-count" class="card-subtitle" role="status">正在加载物资…</span>
-              </div>
-              <button type="button" id="edit-layout" aria-haspopup="dialog" hidden>
-                <span data-icon="layout"></span>调整布局
-              </button>
+            <div class="home-heading">
+              <h1 class="view-title">物资速查</h1>
+              <span id="home-count" class="card-subtitle" role="status">正在加载物资…</span>
             </div>
             <div class="search-input-shell">
               <span data-icon="search"></span>
