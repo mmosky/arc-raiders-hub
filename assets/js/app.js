@@ -4,7 +4,7 @@ import {
   cycleTheme, getResolvedTheme, togglePerfMode, setWorkshopLevel, finishUpgrade,
   setItemCount, toggleEventAlert, getEffectiveDecision, getPlan, findItem, sourcesFor, resolveExamples,
 } from './store.js';
-import { calendarWindow, getCalendar } from './events.js';
+import { calendarWindow, eventHelp, getCalendar } from './events.js';
 import { openLayoutEditor, readHomeLayout, visibleTiles } from './home.js';
 
 const officialWiki = 'https://arc.qq.com/act/a20261201tools/index.html';
@@ -245,7 +245,7 @@ function updateHomeSearchPartial() {
 function renderHomeView() {
   const order = visibleTiles(ui.homeLayout);
   if (!order.length) {
-    return '<p class="card-subtitle" id="home-empty">已隐藏所有首页板块。点右上角「首页布局」可重新显示。</p>' + renderFooterBar();
+    return '<p class="card-subtitle" id="home-empty">已隐藏所有首页板块。点右上角的滑杆图标可重新显示。</p>' + renderFooterBar();
   }
   const pinned = plan.benches.find(b => b.ws.id === state.pinned);
   const shortlist = pinned ? pinned.reqs.map(benchMaterial).filter(row => row.missing) : plan.missing;
@@ -456,7 +456,7 @@ function renderMapsView() {
     <div class="view-header"><h1 class="view-title">去哪里搜</h1>
       <span class="card-subtitle">地点供参考，事件以游戏内为准</span></div>
     ${renderEventPanel()}
-    <div class="cards-grid-2">${dataset.maps.map(m => {
+    <div class="cards-grid-2">${dataset.maps.map((m, index) => {
       const evt = (dataset.eventTips || dataset.eventSchedules || []).find(e => e.mapId === m.id);
       return `<article class="bento-card glass-l1 map-card" id="map-${escapeHtml(m.id)}">
         <div class="card-head">
@@ -468,7 +468,7 @@ function renderMapsView() {
           `<div class="source-tags"><span>${escapeHtml(f.spot)}</span>${f.items.map(id => materialLink(id, null, 'loot-tag')).join('')}</div>`
         ).join('') : escapeHtml(m.keySpots.join(' · '))}</div>
         ${evt ? `<div class="map-event">
-          <strong>${escapeHtml(evt.nameZh)}</strong> · ${escapeHtml(evt.desc)}
+          ${eventLabel(evt, 'map-' + index)} · ${escapeHtml(evt.desc)}
         </div>` : ''}
       </article>`;
     }).join('')}</div>
@@ -758,6 +758,20 @@ function renderEventPanel() {
   return `<section id="cn-events" class="bento-card glass-l1 col-12" aria-label="地图事件">${eventContent()}</section>`;
 }
 
+function eventLabel(entry, index) {
+  const [description, advice] = eventHelp(entry);
+  const id = 'event-help-' + index;
+  const name = escapeHtml(entry.nameZh);
+  return `<div class="event-label">
+    <button type="button" class="event-name" aria-describedby="${id}">${name}</button>
+    <div role="tooltip" class="event-tip" id="${id}" hidden>
+      <strong>${name}</strong>
+      <p>${escapeHtml(description)}</p>
+      ${advice ? `<p class="event-advice">${escapeHtml(advice)}</p>` : ''}
+    </div>
+  </div>`;
+}
+
 function eventContent() {
   const now = Date.now();
   const { active, next, upcoming } = calendarWindow(calendar.entries, now);
@@ -777,18 +791,18 @@ function eventContent() {
   if (!available) return head;
   const rows = view === 'active' ? active : view === 'next' ? next : upcoming;
   const list = view === 'all';
-  return head + `<div class="${list ? 'calendar-list' : 'event-grid'}">${rows.map(e => {
+  return head + `<div class="${list ? 'calendar-list' : 'event-grid'}">${rows.map((e, i) => {
       const current = now >= e.startTime;
       const id = followId(e);
       const marked = state.alertEvents.includes(id);
       const time = eventTime(e.startTime) + '–' + eventTime(e.endTime).slice(-5);
       const follow = `<button class="link-btn" data-toggle-alert="${escapeHtml(id)}" aria-pressed="${marked}">${marked ? '已关注' : '关注'}</button>`;
-      if (list) return `<div><time>${time}</time><span>${escapeHtml(eventMap(e))}</span><strong>${escapeHtml(e.nameZh)}</strong>${follow}</div>`;
+      if (list) return `<div><time>${time}</time><span>${escapeHtml(eventMap(e))}</span>${eventLabel(e, i)}${follow}</div>`;
       const until = current ? e.endTime : e.startTime;
       return `<div class="event-tile">
         <div class="event-top">
           <div><span class="card-subtitle">${escapeHtml(eventMap(e))}</span>
-            <div class="event-name">${escapeHtml(e.nameZh)}</div></div>
+            ${eventLabel(e, i)}</div>
           <div class="event-clock"><span class="card-subtitle"><span class="event-hour">${eventTime(until).slice(-5)} </span><span class="event-until">距</span>${current ? '结束' : '开始'}</span>
             <div class="event-timer num-tabular" data-countdown="${until}">${countdown(until, now)}</div></div>
         </div>
@@ -798,6 +812,7 @@ function eventContent() {
 }
 
 function updateEventPanel() {
+  hideEventTip();
   const panel = document.getElementById('cn-events');
   if (panel) panel.innerHTML = eventContent();
   const slot = document.getElementById('level-event');
@@ -848,6 +863,7 @@ function startEventTick() {
 }
 
 function renderApp() {
+  hideEventTip();
   stockDirty = false;
   syncNavActive();
   plan = getPlan();
@@ -935,7 +951,95 @@ function bindSeedTips() {
   });
 }
 
+// Move only the open tip out of the scrolling list and the glass cards' stacking contexts.
+let openEventTip;
+function hideEventTip() {
+  if (!openEventTip) return;
+  const { button, tip } = openEventTip;
+  tip.hidden = true;
+  button.after(tip);
+  openEventTip = null;
+}
+
+function showEventTip(button) {
+  if (button === openEventTip?.button) return;
+  hideEventTip();
+  const tip = document.getElementById(button.getAttribute('aria-describedby'));
+  openEventTip = { button, tip };
+  document.body.append(tip);
+  tip.hidden = false;
+  const tile = button.closest('.event-tile');
+  const rect = (tile || button).getBoundingClientRect();
+  const dock = document.querySelector('.mobile-dock').getBoundingClientRect();
+  const top = document.querySelector('.pc-nav-wrap').getBoundingClientRect().bottom + 10;
+  const bottom = (dock.height ? dock.top : window.innerHeight) - 10;
+  const above = rect.top - top - 8;
+  const below = bottom - rect.bottom - 8;
+  // Keep the follow button reachable, and leave neighboring names clear in the list.
+  const list = button.closest('.calendar-list');
+  const beside = list && rect.right + tip.offsetWidth + 24 < list.getBoundingClientRect().right - 72;
+  tip.style.maxHeight = Math.max(80, beside ? bottom - top : Math.max(above, below)) + 'px';
+  const x = beside ? rect.right + 10 : rect.left + (rect.width - tip.offsetWidth) / 2;
+  const y = beside ? rect.top - 12 : above >= tip.offsetHeight || above > below
+    ? rect.top - tip.offsetHeight - 8 : rect.bottom + 8;
+  tip.style.top = Math.max(top, Math.min(y, bottom - tip.offsetHeight)) + 'px';
+  tip.style.left = Math.max(10, Math.min(x, document.documentElement.clientWidth - tip.offsetWidth - 10)) + 'px';
+}
+
+function bindEventTips() {
+  const trigger = target => {
+    if (target?.closest?.('[data-toggle-alert]')) return;
+    return target?.closest?.('.event-name') || target?.closest?.('.event-tile')?.querySelector('.event-name');
+  };
+  let dismiss;
+  document.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || (!openEventTip && !e.target.closest('#cn-events, .map-event'))) return;
+    const button = trigger(e.target);
+    if (button || e.target.closest('.event-tip')) clearTimeout(dismiss);
+    if (button) showEventTip(button);
+  });
+  document.addEventListener('pointerout', e => {
+    if (!openEventTip || e.pointerType !== 'mouse') return;
+    const { button, tip } = openEventTip;
+    if ((trigger(e.target) === button || tip.contains(e.target)) &&
+        trigger(e.relatedTarget) !== button && !tip.contains(e.relatedTarget)) {
+      clearTimeout(dismiss);
+      dismiss = setTimeout(() => {
+        if (openEventTip?.tip === tip) hideEventTip();
+      }, 140);
+    }
+  });
+  document.addEventListener('focusin', e => {
+    if (e.target.matches('.event-name:focus-visible')) {
+      clearTimeout(dismiss);
+      // Keyboard navigation can scroll the list before the new row settles.
+      requestAnimationFrame(() => {
+        if (document.activeElement === e.target) showEventTip(e.target);
+      });
+    }
+  });
+  document.addEventListener('focusout', e => {
+    if (openEventTip?.button === e.target) hideEventTip();
+  });
+  document.addEventListener('click', e => {
+    if (e.target.closest('.event-tip')) return;
+    const button = e.target.closest('.event-name');
+    clearTimeout(dismiss);
+    if (!button || (openEventTip?.button === button && openEventTip.clicked)) return hideEventTip();
+    showEventTip(button);
+    openEventTip.clicked = true;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') hideEventTip();
+  });
+  document.addEventListener('scroll', e => {
+    if (openEventTip && e.target !== openEventTip.tip) hideEventTip();
+  }, true);
+  window.addEventListener('resize', hideEventTip);
+}
+
 function bindEvents() {
+  bindEventTips();
   bindSeedTips();
   document.addEventListener('load', e => {
     if (e.target instanceof HTMLImageElement && e.target.matches('.item-icon-img')) e.target.classList.add('is-loaded');

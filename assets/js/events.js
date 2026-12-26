@@ -7,6 +7,45 @@ const calendarKey = 'arcrun_calendar_v1';
 const calendarRetry = { counting: 15 * 60000, unavailable: 5 * 60000 };
 const knownMaps = new Set(calendarMaps.values());
 
+// Short explanations also work with schedules cached before the feed text was saved.
+const eventGuides = new Map([
+  ['安保协议', ['区域内启用友方识别，能防止接入协议的玩家互相误伤。', '断开连接的玩家仍可能攻击你。碰到陌生人，先留好退路。']],
+  ['四处窥探的探测器', ['地图里会出现更多有防护的 ARC 探测器。', '想搜探测器就沿途多留意。靠近前先看周围有没有巡逻的 ARC。']],
+  ['寒潮', ['地图下雪降温，在室外待久了会冻伤。这时能采到烛莓，战利品价值也更高。', '沿有建筑的路线走，提前找好下一处能进屋取暖的地方。']],
+  ['数据猎取', ['搜集数据盘并带出地图。奇袭者暗门关闭，玩家间的交战不影响后续匹配。', '进图先标好常规撤离点，拿到数据盘后别在热点久留。']],
+  ['收割者', ['地图上出现一台收割者，里面藏着战利品，外面有大型 ARC「女王」把守。', '只想搜物资就绕开女王。想进收割者，先和队友商量谁来吸引火力。']],
+  ['诱导行动', ['往诱导器里投入 ARC 材料会引来一波波敌人，投入越多，敌人越强。', '先找掩体、补足弹药，再决定要不要继续投材料。']],
+  ['深度探测', ['探针不断发出扫描脉冲。破坏探针能拿到高级物资，也会触发警报，引来大批 ARC。', '先找好掩体和撤退路线。没准备打就别碰探针。']],
+  ['海滩拾荒点', ['裂潮镇的沙滩下埋着饰品和小物件，能用码头主管探测器搜寻。', '先找探测器，再沿海滩搜索。挖东西前看看岸边有没有人。']],
+  ['绝境族母', ['恶劣天气里会出现强化版「族母」，比平时更难击毁。', '刚入门建议避开战场。想挑战就组队，带足弹药和治疗品。']],
+  ['上锁的大门', ['蓝门部分区域被封锁，要集齐 4 张钥匙卡才能打开。可用撤离点变少，奇袭者暗门关闭。', '先确认能从哪里撤离，再决定要不要花时间找卡。']],
+  ['全域戒备', ['特殊告密者、空中巡逻队和更多大型 ARC 出动，搜残骸能拿到更值钱的战利品。', '多走有遮挡的路线，搜残骸前先看头顶有没有巡逻队。']],
+  ['族母', ['大型 ARC「族母」出现在地图上，还有其他 ARC 保护它。', '不准备打首领就绕开它的活动区，别在附近空地停留。']],
+  ['严密排查', ['成群的勘测师和汽化者在搜索物资。普通战利品价值降低，ARC 掉落增多。', '想搜 ARC 残骸可以来这场。只想翻箱子的话，换一场更合适。']],
+  ['信号追踪', ['可以搜索探测设备箱，用简易信号装置模拟信号，把 ARC 引过来。', '使用装置前先找好能躲藏的位置，别在空地上引怪。']],
+  ['绝境双王', ['强化版「女王」和「族母」同时出现在恶劣天气里。', '新手先绕开两只首领。去撤离点时也要避开它们的交战区。']],
+  ['发射塔上的战利品', ['发射塔被封锁，塔顶藏有战利品，附近的 ARC 防守更严。', '上塔前先规划下塔和撤离的路线，留够回程时间。']],
+  ['收获季节', ['野外的植物和水果比平时更多，适合采集食物。', '缺水果就沿果树和灌木搜索，先留够升级废品仔需要的数量。']],
+  ['暴露的奇袭者箱', ['风暴让藏起来的奇袭者箱露了出来。箱子暴露太久会爆炸。', '发现箱子先判断能不能安全靠近，来不及搜就拉开距离。']],
+  ['干扰试验', ['激活干扰装置，推进试验可解锁空投奖励。ARC 残骸消失更快，材料掉落也更少。', '带足补给，趁安全的间隙及时搜残骸。']],
+  ['夜间奇袭', ['夜晚光线很暗，室内和路口更难看清敌人。', '先确认撤离点，进屋前听脚步声，过门时留意埋伏。']],
+  ['电磁风暴', ['雷暴会让露天行进更危险，雷击可能伤到你。', '尽量沿建筑走，听到雷声就近找掩体。']],
+  ['隐藏地堡', ['太空港有一座封闭的地下设施，需要先解除封锁才能进入。', '进地堡前先看剩余时间，给返回地面和撤离留足时间。']],
+  ['繁花盛放', ['地图上有更多装着水果的果篮，适合收集食物。', '沿路和进屋时多留意果篮，升级废品仔需要的水果先留好。']],
+]);
+
+function eventText(value, limit) {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, limit) : '';
+}
+
+export function eventHelp(entry) {
+  const guide = eventGuides.get(entry.nameZh.replace(/^[“"]|[”"]$/g, ''));
+  if (guide) return guide;
+  const points = entry.highlights?.join(' · ');
+  if (entry.description) return [entry.description, points || ''];
+  return [points || '暂时没有这场事件的详细规则，请查看游戏内的事件说明。', ''];
+}
+
 function validateEntries(rows, now) {
   const entries = new Map();
   for (const row of rows) {
@@ -16,7 +55,14 @@ function validateEntries(rows, now) {
         !Number.isSafeInteger(startTime) || !Number.isSafeInteger(endTime) ||
         startTime >= endTime || endTime <= now || endTime - startTime > 86400000 ||
         startTime > now + 2 * 86400000) continue;
-    entries.set([id, mapId, startTime].join('/'), { id, mapId, nameZh: nameZh.trim(), startTime, endTime });
+    const entry = { id, mapId, nameZh: nameZh.trim(), startTime, endTime };
+    const description = eventText(row.description, 180);
+    if (description) entry.description = description;
+    if (Array.isArray(row.highlights)) {
+      const highlights = row.highlights.slice(0, 3).map(text => eventText(text, 40)).filter(Boolean);
+      if (highlights.length) entry.highlights = highlights;
+    }
+    entries.set([id, mapId, startTime].join('/'), entry);
   }
   if (!entries.size) throw new Error('暂无有效场次');
   return [...entries.values()].sort((a, b) => a.startTime - b.startTime || a.endTime - b.endTime);
@@ -37,6 +83,7 @@ export function parseCalendar(payload, now = Date.now()) {
     id: typeof row?.eventId === 'string' ? 'cn-' + row.eventId : '',
     mapId: calendarMaps.get(row?.mapId), nameZh: row?.eventName,
     startTime: row?.startTime, endTime: row?.endTime,
+    description: row?.eventDescription, highlights: row?.eventHighlights,
   })), now);
 }
 

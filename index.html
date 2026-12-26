@@ -79,14 +79,14 @@
         </nav>
 
         <div class="nav-actions-pill glass-l3 specular-border">
-          <button type="button" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
-            <span data-icon="layout"></span>首页布局
-          </button>
           <button type="button" id="pc-nav-search-btn" class="icon-pill-btn liquid-press" data-open-cmd title="全局查物资（⌘K 或 Ctrl+K）">
             <span data-icon="search"></span> 查物资 <span class="kbd-hint">⌘K</span>
           </button>
           <button type="button" class="icon-pill-btn liquid-press" data-toggle-perf title="切换玻璃光影特效 / 省电流畅模式">标准</button>
           <button type="button" class="icon-pill-btn liquid-press" data-toggle-theme title="切换主题：跟随系统 / 浅色 / 深色">◐ 自动</button>
+          <button type="button" class="icon-pill-btn liquid-press" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
+            <span data-icon="layout"></span>
+          </button>
         </div>
       </header>
 
@@ -96,9 +96,6 @@
           <img src="./assets/favicon.svg" width="27" height="27" alt="">
           <span class="brand-title">弧光猎人</span><span class="brand-sub">ARCRUN.NET</span>
         </div>
-        <button type="button" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
-          <span data-icon="layout"></span>首页布局
-        </button>
         <button type="button" class="mobile-search-trigger glass-l3 specular-border liquid-press" data-open-cmd>
           <span class="brand-mark" style="width:26px;height:26px;" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" style="width:15px;height:15px;">
@@ -110,7 +107,10 @@
           <span style="flex:1;">搜物资、用途或拆解材料</span>
           <span data-icon="search"></span>
         </button>
-        <button type="button" class="icon-pill-btn glass-l3 specular-border liquid-press" style="height:46px;width:46px;" data-toggle-theme aria-label="切换主题（自动/浅色/深色）">◐</button>
+        <button type="button" class="icon-pill-btn glass-l3 specular-border liquid-press" data-toggle-theme aria-label="切换主题（自动/浅色/深色）">◐</button>
+        <button type="button" class="icon-pill-btn glass-l3 specular-border liquid-press" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
+          <span data-icon="layout"></span>
+        </button>
       </header>
 
       <!-- 主内容渲染区 -->

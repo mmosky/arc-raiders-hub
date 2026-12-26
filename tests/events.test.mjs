@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calendarWindow, getCalendar, parseCalendar, queryCalendar } from '../assets/js/events.js';
+import { calendarWindow, eventHelp, getCalendar, parseCalendar, queryCalendar } from '../assets/js/events.js';
 
 const now = Date.UTC(2026, 11, 21, 16);
 const hour = 3600000;
@@ -134,4 +134,40 @@ test('reject malformed or future cache data, and ignore an extended expiry field
   at(now + hour);
   assert.equal((await getCalendar()).status, 'unavailable');
   assert.equal(fetch.mock.callCount(), 5);
+});
+
+test('older schedules still explain mechanics and give a concrete suggestion for beginners', () => {
+  const examples = ['安保协议', '四处窥探的探测器', '寒潮', '数据猎取', '收割者', '诱导行动',
+    '深度探测', '海滩拾荒点', '绝境族母', '上锁的大门', '全域戒备', '“族母”', '严密排查',
+    '信号追踪', '绝境双王', '发射塔上的战利品', '收获季节', '暴露的奇袭者箱',
+    '干扰试验', '繁花盛放', '夜间奇袭', '隐藏地堡', '电磁风暴'];
+  for (const nameZh of examples) {
+    const [description, advice] = eventHelp({ nameZh });
+    assert.ok(description.length && advice.length, nameZh);
+  }
+  assert.match(eventHelp({ nameZh: '深度探测' })[0], /警报/);
+  assert.match(eventHelp({ nameZh: '数据猎取' })[0], /暗门关闭/);
+  assert.deepEqual(eventHelp({ nameZh: '“族母”' }), eventHelp({ nameZh: '族母' }));
+});
+
+test('new events fall back to bounded official text, including after a cache hit', async t => {
+  const sample = {
+    ...row, eventDescription: '  新事件\n的说明  ', eventHighlights: [' 要点一 ', '要点二'],
+    eventImage: 'unused', eventIcon: 'unused',
+  };
+  const { fetch, at, cache } = mockCalendar(t, () => Response.json(schedule(sample)));
+  for (const offset of [0, hour / 2]) {
+    at(now + offset);
+    const { entries } = await getCalendar();
+    assert.deepEqual(eventHelp(entries[0]), ['新事件 的说明', '要点一 · 要点二']);
+  }
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.doesNotMatch([...cache.values()][0], /unused/);
+  const [limited] = parseCalendar(schedule({
+    ...sample, eventDescription: '长'.repeat(300), eventHighlights: ['长'.repeat(90), null, {}, 'ignored'],
+  }), now);
+  assert.equal(limited.description.length, 180);
+  assert.deepEqual(limited.highlights, ['长'.repeat(40)]);
+  const [plain] = parseCalendar(schedule({ ...sample, eventDescription: {}, eventHighlights: 'broken' }), now);
+  assert.match(eventHelp(plain)[0], /游戏内/);
 });
