@@ -104,21 +104,28 @@
       <!-- 主内容渲染区 -->
       <p hidden id="save-warning" role="alert">浏览器未能保存进度，刷新后可能丢失。</p>
       <main>
-        <section id="home-hero" class="bento-card glass-l1 hero-search-card" aria-label="物资速查">
-          <div class="card-head">
-            <h1 class="view-title">物资速查</h1>
-            <span id="home-count" class="card-subtitle" role="status">正在加载物资…</span>
-          </div>
-          <div class="search-input-shell">
-            <span data-icon="search"></span>
-            <input id="home-search-input" aria-label="搜索物资" class="search-input" type="search"
-              placeholder="搜物资，如种子、齿轮、引擎" autocomplete="off">
-            <button type="button" class="link-btn" id="clear-home-search" hidden>清空</button>
-            <span class="kbd-hint" id="home-search-kbd">/</span>
-          </div>
-          <div class="quick-links" id="home-links"></div>
-          <div class="instant-results" id="home-instant-results"></div>
-        </section>
+        <div id="home-grid" class="bento-grid" aria-label="首页">
+          <section id="home-hero" class="bento-card glass-l1 hero-search-card col-12" aria-label="物资速查">
+            <div class="card-head">
+              <div class="home-heading">
+                <h1 class="view-title">物资速查</h1>
+                <span id="home-count" class="card-subtitle" role="status">正在加载物资…</span>
+              </div>
+              <button type="button" class="link-btn" id="edit-layout" aria-haspopup="dialog" hidden>
+                <span data-icon="layout"></span>调整布局
+              </button>
+            </div>
+            <div class="search-input-shell">
+              <span data-icon="search"></span>
+              <input id="home-search-input" aria-label="搜索物资" class="search-input" type="search"
+                placeholder="搜物资，如种子、齿轮、引擎" autocomplete="off">
+              <button type="button" class="link-btn" id="clear-home-search" hidden>清空</button>
+              <span class="kbd-hint" id="home-search-kbd">/</span>
+            </div>
+            <div class="quick-links" id="home-links"></div>
+            <div class="instant-results" id="home-instant-results"></div>
+          </section>
+        </div>
         <div id="app-view"></div>
       </main>
     </div>

@@ -9,7 +9,7 @@ const out = join(root, 'dist');
 const files = [
   'index.html', 'robots.txt', 'sitemap.xml', 'assets/favicon.svg',
   'assets/css/app.css', 'assets/css/liquid-glass.css',
-  'assets/js/app.js', 'assets/js/store.js', 'assets/js/events.js',
+  'assets/js/app.js', 'assets/js/store.js', 'assets/js/events.js', 'assets/js/home.js',
   'data/game-data.js', 'assets/bots/LICENSE.txt',
 ];
 
@@ -59,6 +59,7 @@ const dependencies = new Map([
   ['../../data/game-data.js', 'data/game-data.js'],
   ['./store.js', 'assets/js/store.js'],
   ['./events.js', 'assets/js/events.js'],
+  ['./home.js', 'assets/js/home.js'],
 ]);
 const app = outputs.get('assets/js/app.js').toString().replace(
   /^import \{([\w,\s]+)\} from '([^']+)';$/gm, (_, names, specifier) => {

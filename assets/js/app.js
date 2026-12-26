@@ -4,7 +4,8 @@ import {
   cycleTheme, getResolvedTheme, togglePerfMode, setWorkshopLevel, finishUpgrade,
   setItemCount, toggleEventAlert, getEffectiveDecision, getPlan, findItem, sourcesFor, resolveExamples,
 } from './store.js';
-import { calendarWindow, queryCalendar } from './events.js';
+import { calendarWindow, getCalendar } from './events.js';
+import { openLayoutEditor, readHomeOrder } from './home.js';
 
 const officialWiki = 'https://arc.qq.com/act/a20261201tools/index.html';
 const officialLink = text => `<a class="official-link" href="${officialWiki}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
@@ -12,6 +13,7 @@ const officialLink = text => `<a class="official-link" href="${officialWiki}" ta
 const ui = {
   lootQuery: '', lootAction: 'all', lootRarity: 'all', lootSort: 'price-desc',
   lootLimit: 36, cmdOpen: false, cmdQuery: '', selectedItemId: null, trail: [],
+  homeOrder: readHomeOrder(), levelRoute: 'solo',
   planView: 'benches', onlyMissing: true, yieldSort: 'base', arcSort: 'threat',
 };
 let plan;
@@ -43,6 +45,12 @@ function formatPrice(n) {
 const icons = {
   home: 'M3 10 12 3l9 7v10h-6v-7H9v7H3Z',
   box: 'm3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7 5l9 5',
+  calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2',
+  rise: 'M3 17l7-7 4 4 7-8M14 6h7v7',
+  grip: 'M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1',
+  up: 'm5 15 7-7 7 7',
+  down: 'm5 9 7 7 7-7',
+  layout: 'M3 4h7v7H3zm11 0h7v7h-7zM3 15h7v5H3zm11 0h7v5h-7z',
   map: 'm3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
   tools: 'M14 6a5 5 0 0 0-1 6l-9 8a2 2 0 0 1-2-3l8-8a6 6 0 0 1 7-7l-4 4 4 4 4-4a6 6 0 0 1-8 7',
   arc: 'M3 17v-7l4-5h10l4 5v7l-4 3H7ZM7 11h10v4H7ZM12 5V2',
@@ -238,24 +246,122 @@ function renderHomeView() {
   const pinned = plan.benches.find(b => b.ws.id === state.pinned);
   const shortlist = pinned ? pinned.reqs.map(benchMaterial).filter(row => row.missing) : plan.missing;
   const featured = ['assorted_seeds', 'rusted_gear', 'toaster', 'dog_collar'].map(findItem).filter(Boolean);
-  return `<section class="bento-grid" aria-label="首页">
-    <article class="bento-card glass-l1 col-6">
+  const order = ui.homeOrder;
+  const pair = Math.abs(order.indexOf('plan') - order.indexOf('items')) === 1 ? 'col-6' : 'col-12';
+  const tiles = {
+    events: renderEventPanel(),
+    level: renderLevelGuide(),
+    plan: `<article class="bento-card glass-l1 ${pair}" id="home-plan">
       <div class="card-head"><h2 class="card-title">${pinned ? escapeHtml(pinned.ws.nameZh) + ' · 还缺什么' : '这趟带什么回来'}</h2>
         <button class="link-btn" data-plan-view="list">全部清单</button></div>
       <div class="material-list">${shortlist.slice(0, 4).map(r => renderMaterial(r, where(r.item))).join('') ||
         `<p class="ready">${plan.list.length ? '下一级材料已齐，可以去工作台了。' : '所有工作台都已满级。'}</p>`}</div>
-    </article>
-    <article class="bento-card glass-l1 col-6">
+    </article>`,
+    items: `<article class="bento-card glass-l1 ${pair}" id="home-items">
       <div class="card-head"><h2 class="card-title">常用物资</h2><button class="link-btn" data-goto-tab="loot">查全部</button></div>
       <div class="item-list">${featured.map(i => renderItemRow(i)).join('')}</div>
-    </article>
-    ${renderEventPanel()}
-    ${renderHomeMapLinks()}
-  </section>${renderFooterBar()}`;
+    </article>`,
+    maps: renderHomeMapLinks(),
+  };
+  // Insert around the original search input to preserve focus and IME composition.
+  const hero = document.getElementById('home-hero');
+  const index = order.indexOf('search');
+  hero.insertAdjacentHTML('beforebegin', order.slice(0, index).map(id => tiles[id]).join(''));
+  hero.insertAdjacentHTML('afterend', order.slice(index + 1).map(id => tiles[id]).join(''));
+  return renderFooterBar();
+}
+
+function levelEvent() {
+  const now = Date.now();
+  const event = calendar.entries.find(e => e.nameZh === '诱导行动' && e.endTime > now);
+  if (!event) return calendar.status === 'ready' ? '本次排期暂无诱导行动，先沿撤离路线清理 ARC。' : '';
+  const time = event.startTime <= now ? '进行中，' + eventTime(event.endTime) + ' 结束' : eventTime(event.startTime) + ' 开始';
+  return `<button class="text-link" data-map="${escapeHtml(event.mapId)}">
+    ${icon('calendar', 16)}诱导行动 · ${escapeHtml(eventMap(event))} · ${time}${icon('arrow', 16)}</button>`;
+}
+
+const levelRoutes = {
+  solo: {
+    label: '单人搜刮',
+    steps: [
+      ['掩埋废城选近点', '离医院近就搜药柜，离住宅区近就翻抽屉。沿一侧逐屋搜，少在两片区域之间来回跑。'],
+      ['只打挡路的 ARC', '遇到黄蜂，集中点射同一侧的推进器。确认安全再搜残骸，听到交火就换栋楼。'],
+      ['沿撤离方向收尾', '先确认哪个出口还开着。沿途开箱和成功撤离都能赚经验，别为腾背包反复停下。'],
+    ],
+    maps: ['buried_city'],
+  },
+  start: {
+    label: '新手起步',
+    steps: [
+      ['先挑同路任务', '先看任务奖励，优先选标有经验、目标又在大坝战场同一区域的任务。进图先标撤离点。'],
+      ['顺路搜一片', '靠近居民公寓就逐层翻柜，靠近发电厂就搜工具箱。任务点太远，先搜身边这片再走。'],
+      ['带着材料撤离', '拿齐目标物就往出口走，路上只打能快速解决的小型 ARC。回基地交任务，再接下一趟。'],
+    ],
+    maps: ['dam_battlegrounds'],
+  },
+  team: {
+    label: '组队打 ARC',
+    steps: [
+      ['找一场诱导行动', '备好弹药和治疗品。先找有掩体、能退回室内的位置，再激活诱导器。每一波 ARC 都会更强。'],
+      ['集中火力拆弱点', '碰到火箭手，先躲过齐射，再一起打推进器。遇到跳跃者，用门框挡扑击，等它落地再扔燃烧弹。'],
+      ['轮流搜残骸', '一人警戒，其余人趁空当搜刮。弹药见底就撤，别为多打一波耗掉回程补给。'],
+    ],
+    maps: [],
+  },
+};
+
+function levelRouteContent() {
+  const route = levelRoutes[ui.levelRoute];
+  const links = route.maps.map(id => dataset.maps.find(m => m.id === id)).filter(Boolean).map(m =>
+    `<button class="link-btn" data-map="${escapeHtml(m.id)}">${icon('pin', 15)}${escapeHtml(m.nameZh)}${m.cnVerified ? m.unlockRuns ? ' · ' + m.unlockRuns + ' 局解锁' : ' · 初始开放' : ''}</button>`);
+  if (ui.levelRoute === 'start') links.push('<button class="link-btn" data-plan-view="list">看出发清单</button>');
+  else links.push('<button class="link-btn" data-arc-sort="xp">按经验查 ARC</button>');
+  const botId = { solo: 'arc_wasp', team: 'arc_rocketeer' }[ui.levelRoute];
+  const bot = dataset.bots.find(b => b.id === botId);
+  const example = Number.isSafeInteger(bot?.destroyXp) && Number.isSafeInteger(bot?.lootXp)
+    ? `<span class="card-subtitle">图鉴参考 · ${escapeHtml(bot.nameZh)}击毁 ${bot.destroyXp} + 搜刮 ${bot.lootXp} XP</span>` : '';
+  return `<ol class="level-steps">${route.steps.map(([title, body], i) =>
+    `<li><strong><span>0${i + 1}</span>${title}</strong><p>${body}</p></li>`).join('')}</ol>
+    <div class="level-links">
+      ${ui.levelRoute === 'team' ? '<span id="level-event">' + levelEvent() + '</span>' : ''}
+      ${links.join('')}${example}
+    </div>`;
+}
+
+function renderLevelGuide() {
+  return `<section class="bento-card glass-l1 col-12" id="level-guide" aria-label="快速升级">
+    <div class="card-head">
+      <h2 class="card-title">${icon('rise', 21)}快速升级</h2>
+      <div class="segmented" role="group" aria-label="升级路线">
+        ${choices('level-route', Object.entries(levelRoutes).map(([id, route]) => [id, route.label]), ui.levelRoute)}
+      </div>
+    </div>
+    <div id="level-route">${levelRouteContent()}</div>
+    <div class="level-foot">
+      <details class="level-compare">
+        <summary>比较每分钟经验</summary>
+        <p class="card-subtitle">用结算页的角色经验除以总用时。把匹配、整备和撤离都算进去，连续跑几局再比较，失败的局也算。</p>
+        ${['A', 'B'].map(name => `<div class="level-run">
+          <strong>路线 ${name}</strong>
+          <label>总经验<input type="number" min="0" inputmode="numeric" aria-label="路线 ${name} 总经验"></label>
+          <label>分钟<input type="number" min="0.1" step="any" inputmode="decimal" aria-label="路线 ${name} 总分钟"></label>
+          <output aria-label="路线 ${name} 每分钟经验">— XP/分</output>
+        </div>`).join('')}
+      </details>
+      <a class="official-link" href="https://www.taptap.cn/moment/873910212849828612?group_id=953108" target="_blank" rel="noopener noreferrer">同频测试事件说明 ↗</a>
+    </div>
+  </section>`;
+}
+
+function updateLevelRate(row) {
+  const [xp, minutes] = row.querySelectorAll('input');
+  const rate = xp.valueAsNumber / minutes.valueAsNumber;
+  const valid = xp.validity.valid && minutes.validity.valid && Number.isFinite(rate);
+  row.querySelector('output').textContent = (valid ? Math.round(rate).toLocaleString('zh-CN') : '—') + ' XP/分';
 }
 
 function renderHomeMapLinks() {
-  return `<div class="bento-card glass-l1 col-12">
+  return `<div id="home-maps" class="bento-card glass-l1 col-12">
     <div class="card-head"><h2 class="card-title">按地图找物资</h2><button class="link-btn" data-goto-tab="arc">查 ARC 弱点</button></div>
     <div class="quick-maps-grid">${dataset.maps.map(m => `<button class="quick-map-tile" data-map="${escapeHtml(m.id)}">
       <strong>${escapeHtml(m.nameZh)}</strong><span class="card-subtitle">${escapeHtml(m.keySpots.join(' · '))}</span></button>`).join('')}</div>
@@ -622,7 +728,7 @@ function syncNavActive() {
   });
 }
 
-const calendar = { entries: [], view: 'active', loading: false, notice: '', loadedAt: 0 };
+const calendar = { entries: [], view: 'auto', loading: false, status: '', loadedAt: 0, expiresAt: 0 };
 const beijing = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
@@ -648,22 +754,22 @@ function eventContent() {
   const now = Date.now();
   const { active, next, upcoming } = calendarWindow(calendar.entries, now);
   const available = active.length || upcoming.length;
-  const status = calendar.notice || (!available && calendar.loadedAt ? '本次排期已结束，请刷新。' :
-    available ? `北京时间 · ${eventTime(calendar.loadedAt).slice(-5)} 查询` : '查看当前和后续场次');
+  const status = available ? `北京时间 · 排期至 ${eventTime(calendar.expiresAt)}` :
+    calendar.status === 'counting' ? '特别行动正在结票，地图事件排期生成中。' :
+    calendar.status === 'unavailable' ? '暂时无法获取排期，稍后自动重试。' : '正在读取排期…';
+  const view = calendar.view === 'auto' ? (active.length ? 'active' : 'next') : calendar.view;
+  const groups = [['active', '进行中 ' + active.length], ['next', '下一轮 ' + next.length], ['all', '后续排期']];
   const head = `<div class="card-head">
-    <div><h2 class="card-title">地图事件</h2>
-      <div class="card-subtitle" role="status">${calendar.loading ? '正在查询排期…' : status}</div>
+    <div><h2 class="card-title">${icon('calendar')}地图事件</h2>
+      <div class="card-subtitle" role="status">${status}</div>
     </div>
-    <div class="calendar-actions">${officialLink('官方日历')}
-      <button class="link-btn" data-query-events ${calendar.loading ? 'disabled' : ''}>${calendar.loadedAt ? '刷新' : '查询排期'}</button>
-    </div>
+    <div class="calendar-actions">${officialLink('官方日历')}</div>
+    ${available ? `<div class="segmented" role="group" aria-label="活动场次">${choices('event-view', groups, view)}</div>` : ''}
   </div>`;
   if (!available) return head;
-  const groups = [['active', '进行中 ' + active.length], ['next', '下一轮 ' + next.length], ['all', '后续排期']];
-  const rows = calendar.view === 'active' ? active : calendar.view === 'next' ? next : upcoming;
-  const list = calendar.view === 'all';
-  return head + `<div class="segmented" role="group" aria-label="活动场次">${choices('event-view', groups, calendar.view)}</div>
-    <div class="${list ? 'calendar-list' : 'event-grid'}">${rows.map(e => {
+  const rows = view === 'active' ? active : view === 'next' ? next : upcoming;
+  const list = view === 'all';
+  return head + `<div class="${list ? 'calendar-list' : 'event-grid'}">${rows.map(e => {
       const current = now >= e.startTime;
       const id = followId(e);
       const marked = state.alertEvents.includes(id);
@@ -675,7 +781,7 @@ function eventContent() {
         <div class="event-top">
           <div><span class="card-subtitle">${escapeHtml(eventMap(e))}</span>
             <div class="event-name">${escapeHtml(e.nameZh)}</div></div>
-          <div class="event-clock"><span class="card-subtitle">距${current ? '结束' : '开始'}</span>
+          <div class="event-clock"><span class="card-subtitle"><span class="event-hour">${eventTime(until).slice(-5)} </span><span class="event-until">距</span>${current ? '结束' : '开始'}</span>
             <div class="event-timer num-tabular" data-countdown="${until}">${countdown(until, now)}</div></div>
         </div>
         <div class="event-meta-row"><time>${time}</time>${follow}</div>
@@ -686,20 +792,21 @@ function eventContent() {
 function updateEventPanel() {
   const panel = document.getElementById('cn-events');
   if (panel) panel.innerHTML = eventContent();
+  const slot = document.getElementById('level-event');
+  if (slot) slot.innerHTML = levelEvent();
 }
 
 async function loadCalendar() {
-  if (calendar.loading) return;
+  if (calendar.loading || document.hidden || !document.getElementById('cn-events')) return;
+  const now = Date.now();
+  if (calendar.loadedAt <= now && now < calendar.expiresAt) return;
   calendar.loading = true;
+  calendar.entries = [];
+  calendar.status = '';
   updateEventPanel();
   try {
-    calendar.entries = await queryCalendar();
-    calendar.loadedAt = Date.now();
-    calendar.notice = calendar.entries.length ? '' : '特别行动正在结票，地图事件排期生成中。';
-    calendar.view = calendarWindow(calendar.entries, calendar.loadedAt).active.length ? 'active' : 'next';
-  } catch {
-    calendar.entries = [];
-    calendar.notice = '暂时无法获取排期，可前往官方日历查看。';
+    Object.assign(calendar, await getCalendar());
+    calendar.view = 'auto';
   } finally {
     calendar.loading = false;
     updateEventPanel();
@@ -708,16 +815,15 @@ async function loadCalendar() {
 
 function startEventTick() {
   let previous = Date.now();
-  setInterval(() => {
+  const tick = () => {
     const now = Date.now();
     const since = Math.max(previous, calendar.loadedAt);
     previous = now;
-    if (!calendar.entries.length) return;
-    if (now < calendar.loadedAt || calendar.entries.every(e => e.endTime <= now)) {
-      calendar.entries = [];
-      updateEventPanel();
+    if (now < calendar.loadedAt || now >= calendar.expiresAt) {
+      if (state.activeTab === 'home' || state.activeTab === 'maps') loadCalendar();
       return;
     }
+    if (!calendar.entries.length) return;
     const changed = time => time > since && time <= now;
     if (calendar.entries.some(e => changed(e.startTime) || changed(e.endTime))) {
       const alerts = calendar.entries.filter(e => changed(e.startTime) && e.endTime > now && state.alertEvents.includes(followId(e)));
@@ -728,7 +834,9 @@ function startEventTick() {
         el.textContent = countdown(Number(el.dataset.countdown), now);
       });
     }
-  }, 1000);
+  };
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', tick);
 }
 
 function renderApp() {
@@ -737,7 +845,9 @@ function renderApp() {
   plan = getPlan();
   const root = document.getElementById('app-view');
   const views = { home: renderHomeView, loot: renderLootView, workshop: renderWorkshopView, maps: renderMapsView, arc: renderArcView };
-  document.getElementById('home-hero').hidden = state.activeTab !== 'home';
+  const home = document.getElementById('home-grid');
+  home.hidden = state.activeTab !== 'home';
+  home.querySelectorAll(':scope > :not(#home-hero)').forEach(el => el.remove());
   document.getElementById('home-links').innerHTML = state.activeTab === 'home' ? `
     ${renderSeedTerm()}
     <button data-plan-view="list">${icon('list')}出发清单</button>
@@ -745,6 +855,7 @@ function renderApp() {
   if (state.activeTab === 'home') updateHomeSearchPartial();
   else document.getElementById('home-instant-results').replaceChildren();
   root.innerHTML = views[state.activeTab]();
+  loadCalendar();
   if (state.activeTab === 'loot') updateLootListPartial();
   renderDetailDrawer();
   renderCmdPalette();
@@ -886,8 +997,21 @@ function bindEvents() {
       updateLootListPartial();
       return;
     }
+    if (data.levelRoute) {
+      ui.levelRoute = data.levelRoute;
+      for (const option of document.querySelectorAll('[data-level-route]')) {
+        option.setAttribute('aria-pressed', String(option === button));
+        option.classList.toggle('is-active', option === button);
+      }
+      document.getElementById('level-route').innerHTML = levelRouteContent();
+      return;
+    }
     if (data.arcSort) {
       ui.arcSort = data.arcSort;
+      if (state.activeTab !== 'arc') {
+        navigate('arc');
+        return;
+      }
       renderApp();
       document.querySelector('[data-arc-sort][aria-pressed="true"]').focus({ preventScroll: true });
       return;
@@ -1015,7 +1139,6 @@ function bindEvents() {
       updateLootListPartial();
       return;
     }
-    if (data.queryEvents !== undefined) loadCalendar();
     if (data.eventView) {
       calendar.view = data.eventView;
       updateEventPanel();
@@ -1035,6 +1158,8 @@ function bindEvents() {
   // 完整兼容中文输入法（微信输入法 / 搜狗 / macOS / Windows / 移动端 IME）
   // 绝不重建输入框 DOM，且在拼音组合期间等待 compositionend 再触发结果更新
   const handleSearchUpdate = (target) => {
+    const run = target.closest('.level-run');
+    if (run) return updateLevelRate(run);
     if (target.id === 'home-search-input') {
       updateHomeSearchPartial();
       return;
@@ -1066,7 +1191,7 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (isComposing || e.isComposing || document.getElementById('arc-viewer')?.open) return;
+    if (isComposing || e.isComposing || document.querySelector('dialog[open]')) return;
     if (e.key === 'Enter' && e.target.matches('[data-stock]')) {
       e.target.blur();
       return;
@@ -1111,18 +1236,25 @@ const homeInput = document.getElementById('home-search-input');
 // Keep the native input (including focus and in-progress IME text) while data loads.
 if (homeInput.value || document.activeElement === homeInput) state.activeTab = 'home';
 if (state.activeTab !== 'home') {
-  document.getElementById('home-hero').hidden = true;
+  document.getElementById('home-grid').hidden = true;
   document.getElementById('app-view').innerHTML = '<p role="status">正在加载物资…</p>';
 }
 loadFullDataset().then(ok => {
   if (!ok) {
-    document.getElementById('home-hero').hidden = true;
+    document.getElementById('home-grid').hidden = true;
     document.getElementById('app-view').innerHTML =
       '<p role="alert">物资数据没加载出来，请检查网络后重试。</p><button class="link-btn" id="retry">重新加载</button>';
     document.getElementById('retry').addEventListener('click', () => location.reload());
     return;
   }
   document.getElementById('home-count').textContent = `已收录 ${dataset.items.length} 件`;
+  const editLayout = document.getElementById('edit-layout');
+  editLayout.hidden = false;
+  editLayout.addEventListener('click', () => openLayoutEditor(ui.homeOrder, icon, order => {
+    ui.homeOrder = order;
+    renderApp();
+    window.scrollTo(0, 0);
+  }));
   bindEvents();
   renderApp();
   startEventTick();

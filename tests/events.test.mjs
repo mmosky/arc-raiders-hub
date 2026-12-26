@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calendarWindow, parseCalendar, queryCalendar } from '../assets/js/events.js';
+import { calendarWindow, getCalendar, parseCalendar, queryCalendar } from '../assets/js/events.js';
 
 const now = Date.UTC(2026, 11, 21, 16);
 const hour = 3600000;
@@ -50,4 +50,88 @@ test('calendar access uses one credential-free GET and fails closed on upstream 
   assert.equal(init.credentials, 'omit');
   assert.equal(init.referrerPolicy, 'no-referrer');
   assert.equal(init.redirect, 'error');
+});
+
+function mockCalendar(t, response) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const cache = new Map();
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: key => cache.get(key) ?? null, setItem: (key, value) => cache.set(key, value),
+  } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else delete globalThis.localStorage;
+  });
+  let time = now;
+  t.mock.method(Date, 'now', () => time);
+  const fetch = t.mock.method(globalThis, 'fetch', async () => response(time));
+  return { cache, fetch, at: value => { time = value; } };
+}
+
+test('reuse a sanitized schedule through slot changes and refresh exactly at its last end', async t => {
+  const { cache, fetch, at } = mockCalendar(t, time => Response.json({
+    code: 0, data: { serverTime: time, voteCounting: false,
+      ongoing: [{ ...row, startTime: time, endTime: time + hour, extra: 'ignored' }],
+      upcoming: [{ ...row, startTime: time + hour, endTime: time + 3 * hour },
+        { ...row, startTime: time + 2 * hour, endTime: time + 2.5 * hour }] },
+  }));
+  const first = await getCalendar();
+  assert.equal(first.expiresAt, now + 3 * hour);
+  assert.equal(cache.size, 1);
+  assert.doesNotMatch([...cache.values()][0], /extra|ignored/);
+  at(now + hour);
+  const cached = await getCalendar();
+  assert.deepEqual(cached, first);
+  assert.equal(calendarWindow(cached.entries, Date.now()).active[0].startTime, now + hour);
+  at(first.expiresAt - 1);
+  assert.deepEqual(await getCalendar(), first);
+  assert.equal(fetch.mock.callCount(), 1);
+  at(first.expiresAt);
+  assert.equal((await getCalendar()).loadedAt, first.expiresAt);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('concurrent reads share a single request where cross-tab locks are supported',
+  { skip: !globalThis.navigator?.locks }, async t => {
+    const { fetch } = mockCalendar(t, () => Response.json(schedule(row)));
+    const results = await Promise.all([getCalendar(), getCalendar(), getCalendar()]);
+    assert.equal(fetch.mock.callCount(), 1);
+    for (const saved of results) assert.equal(saved.status, 'ready');
+  });
+
+test('vote counting and failures survive reloads with bounded retry times', async t => {
+  const { fetch, at } = mockCalendar(t, time => {
+    if (time === now) return Response.json({ code: 0, data: { serverTime: time, voteCounting: true, ongoing: [], upcoming: [] } });
+    throw new Error('offline');
+  });
+  const paused = await getCalendar();
+  assert.equal(paused.status, 'counting');
+  at(now + 15 * 60000 - 1);
+  assert.deepEqual(await getCalendar(), paused);
+  assert.equal(fetch.mock.callCount(), 1);
+  at(now + 15 * 60000);
+  const offline = await getCalendar();
+  assert.equal(offline.status, 'unavailable');
+  at(now + 20 * 60000 - 1);
+  assert.deepEqual(await getCalendar(), offline);
+  assert.equal(fetch.mock.callCount(), 2);
+  at(now + 20 * 60000);
+  await getCalendar();
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('reject malformed or future cache data, and ignore an extended expiry field', async t => {
+  const { fetch, cache, at } = mockCalendar(t, () => Response.json(schedule(row)));
+  const good = await getCalendar();
+  const key = [...cache.keys()][0];
+  for (const bad of ['{', JSON.stringify({ ...good, loadedAt: now + hour }),
+    JSON.stringify({ ...good, entries: [{ ...good.entries[0], mapId: 'unknown' }] })]) {
+    cache.set(key, bad);
+    assert.deepEqual(await getCalendar(), good);
+  }
+  assert.equal(fetch.mock.callCount(), 4);
+  cache.set(key, JSON.stringify({ ...good, expiresAt: now + 100 * hour }));
+  at(now + hour);
+  assert.equal((await getCalendar()).status, 'unavailable');
+  assert.equal(fetch.mock.callCount(), 5);
 });
