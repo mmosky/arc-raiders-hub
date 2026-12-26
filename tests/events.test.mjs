@@ -19,6 +19,49 @@ test('reclassify cached events across midnight, preserving simultaneous maps and
   assert.equal(calendarWindow(entries, now + 2 * hour).active.length, 0);
 });
 
+const iconBase = 'https://img-cdn.arc.qq.com/arc-wiki/assets/';
+const sampleIcon = iconBase + 'a'.repeat(32) + '.png';
+
+test('calendar accepts only official event icons and ignores full-size artwork', () => {
+  const [valid] = parseCalendar(schedule({ ...row, eventIcon: sampleIcon }), now);
+  assert.equal(valid.icon, sampleIcon);
+  for (const eventIcon of [undefined, 42, {}, 'data:image/png;base64,AA==',
+    sampleIcon.replace('https:', 'http:'), sampleIcon.replace('qq.com/', 'qq.com.example.org/'),
+    sampleIcon.replace('/assets/', '/other/'), sampleIcon.replace('.png', '.svg'),
+    sampleIcon + '?query', sampleIcon + '#fragment', iconBase + '../image.png']) {
+    const [entry] = parseCalendar(schedule({ ...row, eventIcon, eventImage: sampleIcon }), now);
+    assert.equal(entry.icon, undefined);
+    assert.equal(entry.nameZh, row.eventName);
+  }
+});
+
+test('reuse verified icon URLs and revalidate saved values without querying again', async t => {
+  const { cache, fetch, at } = mockCalendar(t, () => Response.json(schedule({ ...row, eventIcon: sampleIcon })));
+  const first = await getCalendar();
+  at(now + hour / 2);
+  assert.equal((await getCalendar()).entries[0].icon, sampleIcon);
+  const key = [...cache.keys()][0];
+  first.entries[0].icon = 'https://example.org/image.png';
+  cache.set(key, JSON.stringify(first));
+  assert.equal((await getCalendar()).entries[0].icon, undefined);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('resolve an older schedule by event ID, preferring any new official icon', async t => {
+  const cold = { ...row, eventId: '-275944805', eventName: '寒潮', eventIcon: sampleIcon };
+  const { cache, fetch, at } = mockCalendar(t, () => Response.json(schedule(cold)));
+  const first = await getCalendar();
+  assert.equal(first.entries[0].icon, sampleIcon);
+  delete first.entries[0].icon;
+  cache.set([...cache.keys()][0], JSON.stringify(first));
+  at(now + hour / 2);
+  const saved = await getCalendar();
+  assert.ok(saved.entries[0].icon.startsWith(iconBase));
+  assert.notEqual(saved.entries[0].icon, sampleIcon);
+  assert.equal(saved.expiresAt, first.expiresAt);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
 test('vote counting pauses the calendar without treating it as a failed request', () => {
   const vote = schedule(row);
   vote.data.voteCounting = true;

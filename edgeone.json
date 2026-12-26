@@ -7,7 +7,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-qBn5nO8ioJa/vCZ3j/jxgKpL70KvgrsFgOnKnl6Ufr8='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.arctracker.io; connect-src 'self' https://arc-api.qq.com/arc-web-mp-server/mp/api/wiki/getMapEventList; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-qBn5nO8ioJa/vCZ3j/jxgKpL70KvgrsFgOnKnl6Ufr8='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.arctracker.io https://img-cdn.arc.qq.com/arc-wiki/assets/; connect-src 'self' https://arc-api.qq.com/arc-web-mp-server/mp/api/wiki/getMapEventList; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
         },
         {
           "key": "X-Frame-Options",

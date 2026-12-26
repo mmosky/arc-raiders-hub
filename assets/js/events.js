@@ -7,6 +7,37 @@ const calendarKey = 'arcrun_calendar_v1';
 const calendarRetry = { counting: 15 * 60000, unavailable: 5 * 60000 };
 const knownMaps = new Set(calendarMaps.values());
 
+const eventIconBase = 'https://img-cdn.arc.qq.com/arc-wiki/assets/';
+// Schedules cached before icons were supported can still use the published
+// files for these event IDs without discarding a valid schedule.
+const previousEventIcons = new Map([
+  ['cn-625752685', '637c4c8778938b74900de7dfc24baceb.png'], // 安保协议
+  ['cn-1708724208', '352959f8d7a32bc43034e12151dc03cc.png'], // 四处窥探的探测器
+  ['cn--275944805', '4786a7b2e95779a5ef2cfcdbb24f80ab.png'], // 寒潮
+  ['cn--283381849', '3f32a4fab3ce09977a7591853f681cce.png'], // 数据猎取
+  ['cn-715222444', '1ec2bf0a0c75dedf8f677dbc9fd8ff1a.png'], // 收割者
+  ['cn--1418156678', 'bc69fb87b0041bb572063c7acd81ed9a.png'], // 诱导行动
+  ['cn-565496095', 'b399b68f375ac8d62f0d5c898792742f.png'], // 深度探测
+  ['cn-327267250', 'c5a007a671392f80ccb3afc6fb1467f9.png'], // 海滩拾荒点
+  ['cn--1596769813', '20d80d31beece1e86a4921752c7d06d7.png'], // 绝境族母
+  ['cn-2041491100', 'a12ebf339330ae20923ed84ee48caeac.png'], // 上锁的大门
+  ['cn-2027004314', 'a1363c2a4e8786cf05846e4b8aeca412.png'], // 全域戒备
+  ['cn-1360114865', '44649e84c98dbabe41614c0013d06c52.png'], // “族母”
+  ['cn-1675344979', 'dd21eca8b9d2fd137ee71d4379d8f1bd.png'], // 严密排查
+  ['cn--858446930', '81155df3ff847834e7ee50b15eb859d7.png'], // 信号追踪
+  ['cn-774427374', '440b12fc8e92a565294dcafd718fcfcf.png'], // 绝境双王
+  ['cn--607382032', '6d091696c4cdf0f8f2c6860483471475.png'], // 发射塔上的战利品
+  ['cn--1860648044', '8f4c7a35d53b8ea382e0fbdea59d173d.png'], // 收获季节
+  ['cn--1254576718', '3d60bbc10975d955c5bb5ac9629c03d1.png'], // 暴露的奇袭者箱
+]);
+
+function eventIconUrl(value, id) {
+  if (typeof value === 'string' && value.startsWith(eventIconBase) &&
+      /^[a-f0-9]{32}\.png$/.test(value.slice(eventIconBase.length))) return value;
+  const previous = previousEventIcons.get(id);
+  return previous ? eventIconBase + previous : '';
+}
+
 // Short explanations also work with schedules cached before the feed text was saved.
 const eventGuides = new Map([
   ['安保协议', ['区域内启用友方识别，能防止接入协议的玩家互相误伤。', '断开连接的玩家仍可能攻击你。碰到陌生人，先留好退路。']],
@@ -56,6 +87,8 @@ function validateEntries(rows, now) {
         startTime >= endTime || endTime <= now || endTime - startTime > 86400000 ||
         startTime > now + 2 * 86400000) continue;
     const entry = { id, mapId, nameZh: nameZh.trim(), startTime, endTime };
+    const icon = eventIconUrl(row.icon, id);
+    if (icon) entry.icon = icon;
     const description = eventText(row.description, 180);
     if (description) entry.description = description;
     if (Array.isArray(row.highlights)) {
@@ -83,7 +116,7 @@ export function parseCalendar(payload, now = Date.now()) {
     id: typeof row?.eventId === 'string' ? 'cn-' + row.eventId : '',
     mapId: calendarMaps.get(row?.mapId), nameZh: row?.eventName,
     startTime: row?.startTime, endTime: row?.endTime,
-    description: row?.eventDescription, highlights: row?.eventHighlights,
+    description: row?.eventDescription, highlights: row?.eventHighlights, icon: row?.eventIcon,
   })), now);
 }
 

@@ -282,7 +282,7 @@ function levelEvent() {
   if (!event) return calendar.status === 'ready' ? '本次排期暂无诱导行动，先沿撤离路线清理 ARC。' : '';
   const time = event.startTime <= now ? '进行中，' + eventTime(event.endTime) + ' 结束' : eventTime(event.startTime) + ' 开始';
   return `<button class="text-link" data-map="${escapeHtml(event.mapId)}">
-    ${icon('calendar', 16)}诱导行动 · ${escapeHtml(eventMap(event))} · ${time}${icon('arrow', 16)}</button>`;
+    ${renderEventIcon(event) || icon('calendar', 16)}诱导行动 · ${escapeHtml(eventMap(event))} · ${time}${icon('arrow', 16)}</button>`;
 }
 
 const levelRoutes = {
@@ -758,14 +758,21 @@ function renderEventPanel() {
   return `<section id="cn-events" class="bento-card glass-l1 col-12" aria-label="地图事件">${eventContent()}</section>`;
 }
 
+function renderEventIcon(entry) {
+  if (!entry.icon) return '';
+  return `<img class="event-icon" src="${escapeHtml(entry.icon)}" alt="" width="28" height="28"
+    referrerpolicy="no-referrer" loading="lazy" decoding="async">`;
+}
+
 function eventLabel(entry, index) {
   const [description, advice] = eventHelp(entry);
   const id = 'event-help-' + index;
   const name = escapeHtml(entry.nameZh);
+  const image = renderEventIcon(entry);
   return `<div class="event-label">
-    <button type="button" class="event-name" aria-describedby="${id}">${name}</button>
+    <button type="button" class="event-name" aria-describedby="${id}">${image}${name}</button>
     <div role="tooltip" class="event-tip" id="${id}" hidden>
-      <strong>${name}</strong>
+      <strong>${image}${name}</strong>
       <p>${escapeHtml(description)}</p>
       ${advice ? `<p class="event-advice">${escapeHtml(advice)}</p>` : ''}
     </div>
@@ -1046,7 +1053,7 @@ function bindEvents() {
   }, true);
   document.addEventListener('error', e => {
     if (!(e.target instanceof HTMLImageElement)) return;
-    if (e.target.matches('.item-icon-img')) e.target.remove();
+    if (e.target.matches('.item-icon-img, .event-icon')) e.target.remove();
     e.target.closest('.arc-photo')?.remove();
     e.target.closest('#arc-viewer')?.close();
   }, true);

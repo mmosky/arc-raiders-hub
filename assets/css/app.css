@@ -551,6 +551,22 @@ button {
 }
 
 .event-top > div:first-child, .event-label { min-width: 0; }
+.event-icon {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  opacity: .9;
+}
+[data-theme="light"] .event-icon { filter: brightness(.22); }
+#level-event .event-icon { width: 22px; height: 22px; }
+@media (min-width: 1121px) {
+  .event-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+  .event-top > div:first-child { display: contents; }
+  .event-top .event-label { grid-row: 2; grid-column: 1 / -1; }
+  .event-top .event-name, #cn-events .event-top .card-subtitle { margin: 0; }
+  .event-top .event-clock { display: flex; align-items: center; gap: 5px; }
+  .event-top .event-timer { font-size: 17px; }
+}
 .event-name {
   display: flex;
   align-items: center;
@@ -598,7 +614,7 @@ button {
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-l3);
 }
-.event-tip strong { font-size: 15px; }
+.event-tip strong { display: flex; align-items: center; gap: 6px; font-size: 15px; }
 .event-tip p { margin: 5px 0 0; text-wrap: pretty; }
 .event-tip .event-advice {
   margin-top: 9px;
@@ -1488,6 +1504,8 @@ body:has(#layout-editor[open]) { overflow: hidden; }
   .event-until { display: none; }
   .event-tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px; }
   .event-top { align-items: center; }
+  .event-top > div:first-child:has(.event-name .event-icon) { position: relative; padding-left: 38px; }
+  .event-top .event-name .event-icon { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; }
   .event-name { font-size: 14px; margin-top: 3px; }
   .event-timer { font-size: 17px; }
   .event-meta-row time { display: none; }
@@ -1495,6 +1513,8 @@ body:has(#layout-editor[open]) { overflow: hidden; }
 }
 @media (max-width: 365px) {
   .mobile-header:has([data-edit-layout]:not([hidden])) .brand-sub, .layout-grip svg + svg { display: none; }
+  .event-top > div:first-child:has(.event-name .event-icon) { padding-left: 30px; }
+  .event-top .event-name .event-icon { width: 26px; height: 26px; }
   .home-heading { gap: 6px; }
   .home-heading .view-title { font-size: 17px; }
   #home-count, #cn-events .card-subtitle { font-size: 12px; }
