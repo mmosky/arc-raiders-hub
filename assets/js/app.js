@@ -1,7 +1,7 @@
 import { RARITY_META, ACTION_META } from '../../data/game-data.js';
 import {
   dataset, loadFullDataset, state, saveState, applyThemeAndPerf, watchSystemTheme,
-  cycleTheme, getResolvedTheme, togglePerfMode, setWorkshopLevel, finishUpgrade,
+  setDisplayPreference, setWorkshopLevel, finishUpgrade,
   setItemCount, toggleEventAlert, getEffectiveDecision, getPlan, findItem, sourcesFor, resolveExamples,
 } from './store.js';
 import { calendarWindow, eventHelp, getCalendar } from './events.js';
@@ -50,6 +50,11 @@ const icons = {
   grip: 'M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1',
   up: 'm5 15 7-7 7 7',
   down: 'm5 9 7 7 7-7',
+  auto: 'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18Zm0 0v18M15 7v10m3-7v4',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  moon: 'M20.5 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z',
+  tiles: 'M3 4h7v7H3zm11 0h7v7h-7zM3 15h7v5H3zm11 0h7v5h-7z',
+  next: 'm9 5 7 7-7 7',
   layout: 'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
   map: 'm3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
   tools: 'M14 6a5 5 0 0 0-1 6l-9 8a2 2 0 0 1-2-3l8-8a6 6 0 0 1 7-7l-4 4 4 4 4-4a6 6 0 0 1-8 7',
@@ -245,7 +250,7 @@ function updateHomeSearchPartial() {
 function renderHomeView() {
   const order = visibleTiles(ui.homeLayout);
   if (!order.length) {
-    return '<p class="card-subtitle" id="home-empty">已隐藏所有首页板块。点右上角的滑杆图标可重新显示。</p>' + renderFooterBar();
+    return '<p class="card-subtitle" id="home-empty">已隐藏所有首页板块。在右上角的「页面设置」中打开「首页布局」即可恢复。</p>' + renderFooterBar();
   }
   const pinned = plan.benches.find(b => b.ws.id === state.pinned);
   const shortlist = pinned ? pinned.reqs.map(benchMaterial).filter(row => row.missing) : plan.missing;
@@ -715,25 +720,97 @@ function renderCmdPalette() {
   if (document.activeElement !== input) input.focus();
 }
 function syncNavActive() {
-  document.querySelectorAll('[data-edit-layout]').forEach(btn => {
-    btn.hidden = state.activeTab !== 'home' || !dataset.loaded;
-  });
-  document.querySelectorAll('[data-tab]').forEach((btn) => {
+  document.querySelectorAll('[data-tab]').forEach(btn => {
     btn.classList.toggle('is-active', btn.dataset.tab === state.activeTab);
   });
-  const themeTextMap = {
-    auto: { pc: '◐ 自动', mobile: '◐' },
-    light: { pc: '☼ 浅色', mobile: '☼' },
-    dark: { pc: '☾ 深色', mobile: '☾' },
+}
+
+const settings = document.getElementById('page-settings');
+let settingsTrigger;
+
+function closeSettings(restoreFocus = false) {
+  if (!settingsTrigger) return;
+  const trigger = settingsTrigger;
+  settingsTrigger = null;
+  trigger.setAttribute('aria-expanded', 'false');
+  settings.inert = true;
+  settings.classList.remove('is-open');
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+}
+
+function toggleSettings(button) {
+  if (settingsTrigger) return closeSettings(true);
+  hideEventTip();
+  for (const input of settings.querySelectorAll('input')) {
+    input.checked = state[input.name] === input.value;
+  }
+  const anchor = button.getBoundingClientRect();
+  settings.style.top = anchor.bottom + 12 + 'px';
+  settings.style.right = Math.max(10, document.documentElement.clientWidth - anchor.right) + 'px';
+  settings.style.maxHeight = Math.max(100, window.innerHeight - anchor.bottom - 24) + 'px';
+  settingsTrigger = button;
+  button.setAttribute('aria-expanded', 'true');
+  settings.inert = false;
+  settings.classList.add('is-open');
+  settings.querySelector('input:checked').focus({ preventScroll: true });
+}
+
+function bindSettings() {
+  document.querySelectorAll('[data-page-settings]').forEach(btn => {
+    btn.hidden = false;
+    btn.addEventListener('click', () => toggleSettings(btn));
+  });
+  settings.querySelector('[data-close-settings]').addEventListener('click', () => closeSettings(true));
+  settings.addEventListener('change', e => {
+    const { name, value } = e.target;
+    if (name === 'theme') fadePage(() => setDisplayPreference(name, value));
+    else setDisplayPreference(name, value);
+  });
+  settings.querySelector('[data-edit-layout]').addEventListener('click', () => {
+    closeSettings(true);
+    openLayoutEditor(ui.homeLayout, icon, layout => {
+      ui.homeLayout = layout;
+      if (state.activeTab === 'home') {
+        renderApp();
+        window.scrollTo(0, 0);
+        reveal(document.getElementById('home-grid'));
+      } else {
+        showToast('首页布局已更新');
+      }
+    });
+  });
+  const dismissOutside = e => {
+    if (settingsTrigger && !settings.contains(e.target) && !settingsTrigger.contains(e.target)) closeSettings();
   };
-  const modeInfo = themeTextMap[state.theme] || themeTextMap.auto;
-  document.querySelectorAll('[data-toggle-theme]').forEach((btn) => {
-    const isMobileIconOnly = btn.closest('.mobile-header') !== null;
-    btn.textContent = isMobileIconOnly ? modeInfo.mobile : modeInfo.pc;
-  });
-  document.querySelectorAll('[data-toggle-perf]').forEach((btn) => {
-    btn.textContent = state.perfMode === 'high' ? '标准' : '省电';
-  });
+  document.addEventListener('pointerdown', dismissOutside);
+  document.addEventListener('focusin', dismissOutside);
+  window.addEventListener('resize', () => closeSettings());
+  window.addEventListener('scroll', () => closeSettings(), { passive: true });
+}
+
+function motionEnabled() {
+  return state.perfMode !== 'low' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Only animate intentional content changes. Typing, countdowns and inventory edits stay immediate.
+function reveal(element) {
+  if (!element?.animate || !motionEnabled()) return;
+  element.animate([
+    { opacity: 0.2, transform: 'translateY(5px)' },
+    { opacity: 1, transform: 'translateY(0)' },
+  ], { duration: 200, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+}
+
+function fadePage(update) {
+  if (!motionEnabled()) return update();
+  if (document.startViewTransition) {
+    const transition = document.startViewTransition(update);
+    // Rapid tab changes can supersede an unfinished transition.
+    transition.ready.catch(() => {});
+  } else {
+    update();
+    reveal(document.querySelector('main'));
+  }
 }
 
 const calendar = { entries: [], view: 'auto', loading: false, status: '', loadedAt: 0, expiresAt: 0 };
@@ -895,15 +972,24 @@ function renderApp() {
   document.querySelector('.mobile-header').classList.toggle('has-search', ['home', 'loot'].includes(state.activeTab));
 }
 
-function navigate(tab) {
-  state.activeTab = tab;
-  ui.selectedItemId = null;
-  ui.trail = [];
-  ui.cmdOpen = false;
-  ui.lootLimit = 36;
-  saveState();
-  renderApp();
-  window.scrollTo(0, 0);
+function navigate(tab, mapId) {
+  closeSettings();
+  fadePage(() => {
+    state.activeTab = tab;
+    ui.selectedItemId = null;
+    ui.trail = [];
+    ui.cmdOpen = false;
+    ui.lootLimit = 36;
+    saveState();
+    renderApp();
+    if (mapId) {
+      const card = document.getElementById('map-' + mapId);
+      card?.scrollIntoView({ block: 'center' });
+      card?.classList.add('highlight');
+    } else {
+      window.scrollTo(0, 0);
+    }
+  });
 }
 
 function resetFilters() {
@@ -969,7 +1055,7 @@ function hideEventTip() {
 }
 
 function showEventTip(button) {
-  if (button === openEventTip?.button) return;
+  if (settingsTrigger || button === openEventTip?.button) return;
   hideEventTip();
   const tip = document.getElementById(button.getAttribute('aria-describedby'));
   openEventTip = { button, tip };
@@ -1046,6 +1132,7 @@ function bindEventTips() {
 }
 
 function bindEvents() {
+  bindSettings();
   bindEventTips();
   bindSeedTips();
   document.addEventListener('load', e => {
@@ -1094,24 +1181,13 @@ function bindEvents() {
   document.addEventListener('click', e => {
     const button = e.target.closest('button');
     const data = button?.dataset || {};
-    if (data.editLayout !== undefined) {
-      openLayoutEditor(ui.homeLayout, icon, layout => {
-        ui.homeLayout = layout;
-        renderApp();
-        window.scrollTo(0, 0);
-      });
-      return;
-    }
     if (data.tab || data.gotoTab) {
       if (data.tab === 'workshop' || data.gotoTab === 'workshop') ui.planView = 'benches';
       navigate(data.tab || data.gotoTab);
       return;
     }
     if (data.map) {
-      navigate('maps');
-      const card = document.getElementById('map-' + data.map);
-      card?.scrollIntoView({block:'center'});
-      card?.classList.add('highlight');
+      navigate('maps', data.map);
       return;
     }
     if (data.findSources) {
@@ -1132,7 +1208,9 @@ function bindEvents() {
         option.setAttribute('aria-pressed', String(option === button));
         option.classList.toggle('is-active', option === button);
       }
-      document.getElementById('level-route').innerHTML = levelRouteContent();
+      const route = document.getElementById('level-route');
+      route.innerHTML = levelRouteContent();
+      reveal(route);
       if (ui.levelRoute === 'team') loadCalendar();
       return;
     }
@@ -1143,6 +1221,7 @@ function bindEvents() {
         return;
       }
       renderApp();
+      reveal(document.querySelector('#app-view .cards-grid-3'));
       document.querySelector('[data-arc-sort][aria-pressed="true"]').focus({ preventScroll: true });
       return;
     }
@@ -1212,18 +1291,6 @@ function bindEvents() {
       }
       return;
     }
-    if (data.toggleTheme !== undefined) {
-      const mode = cycleTheme();
-      syncNavActive();
-      showToast(mode === 'auto' ? '跟随系统' : getResolvedTheme() === 'light' ? '浅色模式' : '深色模式');
-      return;
-    }
-    if (data.togglePerf !== undefined) {
-      const mode = togglePerfMode();
-      syncNavActive();
-      showToast(mode === 'low' ? '已关闭背景模糊' : '已开启背景模糊');
-      return;
-    }
     if (data.openCmd !== undefined) {
       ui.cmdOpen = true;
       renderCmdPalette();
@@ -1262,6 +1329,7 @@ function bindEvents() {
       else resetFilters();
       ui.lootLimit = 36;
       renderApp();
+      reveal(document.getElementById('loot-grid-container'));
       return;
     }
     if (button?.id === 'load-more-loot') {
@@ -1272,6 +1340,7 @@ function bindEvents() {
     if (data.eventView) {
       calendar.view = data.eventView;
       updateEventPanel();
+      reveal(document.querySelector('#cn-events .event-grid, #cn-events .calendar-list'));
       document.querySelector('[data-event-view][aria-pressed="true"]')?.focus({ preventScroll: true });
     }
     if (data.toggleAlert) {
@@ -1322,6 +1391,10 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (isComposing || e.isComposing || document.querySelector('dialog[open]')) return;
+    if (e.key === 'Escape' && settingsTrigger) {
+      closeSettings(true);
+      return;
+    }
     if (e.key === 'Enter' && e.target.matches('[data-stock]')) {
       e.target.blur();
       return;
@@ -1361,7 +1434,7 @@ applyThemeAndPerf();
 document.querySelectorAll('[data-icon]').forEach(el => {
   el.innerHTML = icon(el.dataset.icon);
 });
-watchSystemTheme(syncNavActive);
+watchSystemTheme();
 const homeInput = document.getElementById('home-search-input');
 // Keep the native input (including focus and in-progress IME text) while data loads.
 if (!ui.homeLayout.hidden.includes('search') && (homeInput.value || document.activeElement === homeInput)) {
@@ -1382,5 +1455,10 @@ loadFullDataset().then(ok => {
   document.getElementById('home-count').textContent = `已收录 ${dataset.items.length} 件`;
   bindEvents();
   renderApp();
+  if (state.activeTab === 'home') {
+    document.querySelectorAll('#home-grid > :not(#home-hero)').forEach(reveal);
+  } else {
+    reveal(document.getElementById('app-view'));
+  }
   startEventTick();
 });

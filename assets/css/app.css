@@ -1261,8 +1261,6 @@ button, .bento-card, .cards-grid-2 > *, .cards-grid-3 > *, .search-input { min-w
   .mobile-header.has-search { position: static; }
   .mobile-header.has-search .mobile-search-trigger { display: none; }
   .mobile-header.has-search .mobile-brand { display: flex; flex: 1; align-items: center; gap: 8px; }
-  .mobile-header [data-toggle-theme] { width: 46px; height: 46px; }
-  .mobile-header.has-search [data-toggle-theme] { width: 38px; height: 38px; }
   .dock-btn { font-size: 11px; }
   .dock-btn [data-icon] svg { width: 20px; height: 20px; }
   .mobile-dock { background-color: var(--glass-modal-bg); }
@@ -1346,37 +1344,106 @@ button, .bento-card, .cards-grid-2 > *, .cards-grid-3 > *, .search-input { min-w
   .prices { font-size: 12px; }
 }
 
-/* 首页布局和排序 */
-[data-hide-home-search] #home-hero { display: none; }
-#home-empty { margin: 24px 0; text-align: center; line-height: 1.6; }
-[data-edit-layout] {
-  position: relative;
+/* 页面设置 */
+[data-page-settings] {
   flex: none;
   width: 38px;
   padding: 0;
   color: var(--text-tertiary);
 }
-[data-edit-layout] svg { width: 16px; height: 16px; }
-[data-edit-layout]::after {
-  content: attr(aria-label);
-  display: none;
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  white-space: nowrap;
-  color: var(--text-primary);
-  font-size: 12px;
-  background: var(--bg-canvas);
-  padding: 7px 10px;
+[data-page-settings] svg { width: 16px; height: 16px; }
+[data-page-settings][aria-expanded="true"] { color: var(--accent-primary); background: var(--accent-primary-bg); }
+#page-settings {
+  position: fixed;
+  z-index: 70;
+  width: min(318px, 100vw - 32px);
+  padding: 14px 18px 10px;
+  border-radius: 22px;
   border: 1px solid var(--border-subtle);
-  border-radius: 9px;
-  box-shadow: var(--shadow-l2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: top right;
+  visibility: hidden;
   pointer-events: none;
+  opacity: 0;
+  transform: translateY(-5px) scale(.975);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 0s 140ms;
 }
-[data-edit-layout]:focus-visible::after { display: block; }
-@media (hover: hover) {
-  [data-edit-layout]:hover::after { display: block; }
+#page-settings.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+  transition: opacity 160ms ease, transform 220ms var(--ease-fluid);
 }
+#settings-title { font-size: 16px; }
+[data-close-settings] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -5px;
+  color: var(--text-secondary);
+  border-radius: 50%;
+}
+#page-settings fieldset { padding: 0; margin: 13px 0 0; border: 0; min-width: 0; }
+#page-settings legend { font-size: 13px; font-weight: 550; color: var(--text-secondary); padding: 0; margin-bottom: 7px; }
+.setting-options {
+  display: flex;
+  position: relative;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--glass-control-bg);
+  border-radius: 13px;
+}
+.setting-options::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 9px;
+  background: var(--glass-pill-active);
+  box-shadow: var(--pill-active-shadow);
+  transition: transform 220ms var(--ease-fluid);
+}
+.setting-options:has([name="perfMode"])::before { width: calc((100% - 8px) / 2); }
+.setting-options:has(label:nth-child(2) :checked)::before { transform: translateX(100%); }
+.setting-options:has(label:nth-child(3) :checked)::before { transform: translateX(200%); }
+.setting-options label { flex: 1; position: relative; }
+.setting-options input { cursor: pointer; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; }
+.setting-options label > span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+  height: 36px;
+  border-radius: 9px;
+}
+.setting-options label:hover > span, .setting-options :checked + span { color: var(--text-primary); }
+.setting-options :checked + span { font-weight: 650; }
+.setting-options :checked + span i { color: var(--accent-primary); }
+.setting-options :focus-visible + span { outline: 2px solid var(--accent-secondary); }
+#performance-tip { font-size: 12px; color: var(--text-tertiary); margin: 8px 0 14px; line-height: 1.5; }
+[data-edit-layout] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 550;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--border-subtle);
+}
+[data-edit-layout] .card-subtitle { font-size: 12px; font-weight: 400; margin-left: auto; }
+[data-edit-layout] [data-icon="next"] { color: var(--text-tertiary); }
+[data-edit-layout]:hover, [data-close-settings]:hover { color: var(--accent-primary); }
+
+/* 首页布局和排序 */
+[data-hide-home-search] #home-hero { display: none; }
+#home-empty { margin: 24px 0; text-align: center; line-height: 1.6; }
 .home-heading, .layout-list li, .layout-grip { display: flex; align-items: center; }
 .home-heading { flex-wrap: wrap; gap: 4px 12px; }
 body:has(#layout-editor[open]) { overflow: hidden; }
@@ -1447,9 +1514,6 @@ body:has(#layout-editor[open]) { overflow: hidden; }
   .layout-list [role="switch"]::before { outline: 1px solid ButtonText; }
   .layout-list [role="switch"]::after { background: ButtonText; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .layout-list li { transition: none; }
-}
 @media (min-width: 1024px) {
   #home-plan.col-12 .material-list, #home-items.col-12 .item-list {
     display: grid;
@@ -1512,10 +1576,57 @@ body:has(#layout-editor[open]) { overflow: hidden; }
   .event-meta-row button { padding-inline: 7px; }
 }
 @media (max-width: 365px) {
-  .mobile-header:has([data-edit-layout]:not([hidden])) .brand-sub, .layout-grip svg + svg { display: none; }
+  .layout-grip svg + svg { display: none; }
   .event-top > div:first-child:has(.event-name .event-icon) { padding-left: 30px; }
   .event-top .event-name .event-icon { width: 26px; height: 26px; }
   .home-heading { gap: 6px; }
   .home-heading .view-title { font-size: 17px; }
   #home-count, #cn-events .card-subtitle { font-size: 12px; }
+}
+
+/* Short transitions for intentional changes, independent of the event timers. */
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: 190ms;
+  animation-timing-function: ease-in-out;
+}
+::view-transition { pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-perf="low"]) :is(#layout-editor, #arc-viewer) {
+    opacity: 0;
+    transform: translateY(6px) scale(.98);
+    transition: opacity 150ms ease, transform 180ms var(--ease-fluid),
+      display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+  html:not([data-perf="low"]) :is(#layout-editor, #arc-viewer)[open] {
+    opacity: 1;
+    transform: none;
+  }
+  html:not([data-perf="low"]) dialog::backdrop {
+    opacity: 0;
+    transition: opacity 160ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+  html:not([data-perf="low"]) dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    html:not([data-perf="low"]) :is(#layout-editor, #arc-viewer)[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(.975);
+    }
+    html:not([data-perf="low"]) dialog[open]::backdrop { opacity: 0; }
+  }
+  html:not([data-perf="low"]) .event-tip { animation: tip-in 150ms var(--ease-fluid); }
+  .layout-list [role="switch"]::after { transition: transform 170ms var(--ease-fluid), background-color 150ms; }
+  .layout-list [role="switch"]::before, [data-close-settings], [data-edit-layout], .dock-btn, .chip-btn {
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+}
+@keyframes tip-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+[data-perf="low"] :is(.modal-backdrop, .drawer-backdrop, .info-tip-pop),
+[data-perf="low"] #layout-editor::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-perf="low"] *, [data-perf="low"] *::before, [data-perf="low"] *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
 }

@@ -145,20 +145,12 @@ export function watchSystemTheme(onChange) {
   }
 }
 
-export function cycleTheme() {
-  const order = ['auto', 'light', 'dark'];
-  const next = order[(order.indexOf(state.theme) + 1) % order.length];
-  state.theme = next;
+export function setDisplayPreference(key, value) {
+  const options = key === 'theme' ? ['auto', 'light', 'dark'] : key === 'perfMode' ? ['high', 'low'] : [];
+  if (!options.includes(value) || state[key] === value) return;
+  state[key] = value;
   applyThemeAndPerf();
   saveState();
-  return state.theme;
-}
-
-export function togglePerfMode() {
-  state.perfMode = state.perfMode === 'high' ? 'low' : 'high';
-  applyThemeAndPerf();
-  saveState();
-  return state.perfMode;
 }
 
 export function toggleEventAlert(eventId) {

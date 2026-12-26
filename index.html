@@ -82,9 +82,7 @@
           <button type="button" id="pc-nav-search-btn" class="icon-pill-btn liquid-press" data-open-cmd title="全局查物资（⌘K 或 Ctrl+K）">
             <span data-icon="search"></span> 查物资 <span class="kbd-hint">⌘K</span>
           </button>
-          <button type="button" class="icon-pill-btn liquid-press" data-toggle-perf title="切换玻璃光影特效 / 省电流畅模式">标准</button>
-          <button type="button" class="icon-pill-btn liquid-press" data-toggle-theme title="切换主题：跟随系统 / 浅色 / 深色">◐ 自动</button>
-          <button type="button" class="icon-pill-btn liquid-press" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
+          <button type="button" class="icon-pill-btn liquid-press" data-page-settings title="页面设置" aria-label="页面设置" aria-expanded="false" aria-controls="page-settings" aria-haspopup="dialog" hidden>
             <span data-icon="layout"></span>
           </button>
         </div>
@@ -107,11 +105,37 @@
           <span style="flex:1;">搜物资、用途或拆解材料</span>
           <span data-icon="search"></span>
         </button>
-        <button type="button" class="icon-pill-btn glass-l3 specular-border liquid-press" data-toggle-theme aria-label="切换主题（自动/浅色/深色）">◐</button>
-        <button type="button" class="icon-pill-btn glass-l3 specular-border liquid-press" data-edit-layout aria-haspopup="dialog" aria-label="调整首页布局" hidden>
+        <button type="button" class="icon-pill-btn glass-l3 specular-border liquid-press" data-page-settings aria-label="页面设置" aria-expanded="false" aria-controls="page-settings" aria-haspopup="dialog" hidden>
           <span data-icon="layout"></span>
         </button>
       </header>
+
+      <section id="page-settings" class="glass-l4" role="dialog" aria-labelledby="settings-title" inert>
+        <div class="card-head">
+          <h2 id="settings-title" class="card-title">页面设置</h2>
+          <button type="button" data-close-settings aria-label="关闭设置"><span data-icon="close"></span></button>
+        </div>
+        <fieldset>
+          <legend>主题</legend>
+          <div class="setting-options">
+            <label><input type="radio" name="theme" value="auto"><span><i data-icon="auto"></i>自动</span></label>
+            <label><input type="radio" name="theme" value="light"><span><i data-icon="sun"></i>浅色</span></label>
+            <label><input type="radio" name="theme" value="dark"><span><i data-icon="moon"></i>深色</span></label>
+          </div>
+        </fieldset>
+        <fieldset aria-describedby="performance-tip">
+          <legend>显示效果</legend>
+          <div class="setting-options">
+            <label><input type="radio" name="perfMode" value="high"><span>标准</span></label>
+            <label><input type="radio" name="perfMode" value="low"><span>省电</span></label>
+          </div>
+          <p id="performance-tip">省电模式会关闭背景模糊并减少动效。</p>
+        </fieldset>
+        <button type="button" data-edit-layout aria-haspopup="dialog">
+          <span data-icon="tiles"></span>首页布局
+          <span class="card-subtitle">排序与隐藏</span><span data-icon="next"></span>
+        </button>
+      </section>
 
       <!-- 主内容渲染区 -->
       <p hidden id="save-warning" role="alert">浏览器未能保存进度，刷新后可能丢失。</p>

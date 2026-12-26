@@ -46,6 +46,7 @@ export function moveTile(order, from, to) {
 export function openLayoutEditor(current, icon, onSave) {
   let order = current.order;
   const hidden = new Set(current.hidden);
+  document.querySelector('#layout-editor:not([open])')?.remove();
   const dialog = document.createElement('dialog');
   dialog.id = 'layout-editor';
   dialog.setAttribute('aria-labelledby', 'layout-title');
@@ -74,7 +75,11 @@ export function openLayoutEditor(current, icon, onSave) {
     }).join('');
   }
   draw();
-  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  dialog.addEventListener('close', async () => {
+    const exiting = dialog.getAnimations?.() || [];
+    await Promise.allSettled(exiting.map(animation => animation.finished));
+    dialog.remove();
+  }, { once: true });
   dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
   dialog.querySelector('[data-reset]').addEventListener('click', () => {
     order = normalizeOrder();
